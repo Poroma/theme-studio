@@ -383,11 +383,15 @@ pre.md{margin:0;background:var(--app-code);color:var(--app-code-fg);padding:20px
 /* =====================================================================
    DATA
    ===================================================================== */
-const SANS_FONTS = ['Inter','Roboto','Open Sans','Poppins','Montserrat','Nunito','Source Sans 3','IBM Plex Sans','Manrope','DM Sans','Plus Jakarta Sans','Work Sans','Noto Sans','Outfit','Figtree','Lexend','Rubik','Playfair Display','Lora','system-ui'];
-const THAI_FONTS = ['Noto Sans Thai','Noto Sans Thai Looped','IBM Plex Sans Thai','IBM Plex Sans Thai Looped','Sarabun','Prompt','Kanit','Anuphan','Bai Jamjuree','Mitr','Chakra Petch','K2D','Niramit','Krub','Athiti','Mali','Noto Serif Thai','Pridi','Trirong','(none)'];
+const SANS_FONTS = ['Inter','Roboto','Open Sans','Poppins','Montserrat','Nunito','Source Sans 3','IBM Plex Sans','Manrope','DM Sans','Plus Jakarta Sans','Work Sans','Noto Sans','Outfit','Figtree','Lexend','Rubik','Playfair Display','Lora','Segoe UI','system-ui'];
+const THAI_FONTS = ['Noto Sans Thai','Noto Sans Thai Looped','IBM Plex Sans Thai','IBM Plex Sans Thai Looped','Sarabun','Prompt','Kanit','Anuphan','Bai Jamjuree','Mitr','Chakra Petch','K2D','Niramit','Krub','Athiti','Mali','Noto Serif Thai','Pridi','Trirong','Leelawadee UI','Tahoma','(none)'];
+/* Fonts that ship with Windows 10/11: no download, never requested from Google Fonts */
+const WIN_FONTS = new Set(['Segoe UI','Leelawadee UI','Tahoma','Consolas','Cascadia Mono']);
+const isWinFont = f => WIN_FONTS.has(f);
+const THAI_CAPABLE = new Set(['Noto Sans Thai','Noto Sans Thai Looped','IBM Plex Sans Thai','IBM Plex Sans Thai Looped','Sarabun','Prompt','Kanit','Anuphan','Bai Jamjuree','Mitr','Chakra Petch','K2D','Niramit','Krub','Athiti','Mali','Noto Serif Thai','Pridi','Trirong','Leelawadee UI','Tahoma']);
 /* Heading/body may also use Thai fonts directly (they include Latin glyphs) */
 const TEXT_FONTS = [...SANS_FONTS.filter(f=>f!=='system-ui'), ...THAI_FONTS.filter(f=>f!=='(none)'&&!f.startsWith('Noto Sans Thai')), 'system-ui'];
-const MONO_FONTS = ['JetBrains Mono','Fira Code','Source Code Pro','IBM Plex Mono','Roboto Mono','ui-monospace'];
+const MONO_FONTS = ['JetBrains Mono','Fira Code','Source Code Pro','IBM Plex Mono','Roboto Mono','Consolas','Cascadia Mono','ui-monospace'];
 
 const COLOR_TOKENS = [
   ['primary','Primary','Main brand color: primary buttons, links, active nav, focus ring, selected state'],
@@ -476,7 +480,7 @@ const BASE = {
     dark:{primary:'#3b82f6',onPrimary:'#ffffff',secondary:'#94a3b8',accent:'#fbbf24',success:'#22c55e',warning:'#f59e0b',danger:'#ef4444',info:'#38bdf8',background:'#0b1120',surface:'#111827',surfaceAlt:'#1e293b',border:'#334155',text:'#f1f5f9',textMuted:'#94a3b8'},
   },
   darkMode:true,
-  typography:{heading:'Inter',body:'Inter',thai:'Noto Sans Thai',mono:'JetBrains Mono',baseSize:16,ratio:1.25,lhBody:1.6,lhHeading:1.25,
+  typography:{heading:'Inter',body:'Inter',thai:'Noto Sans Thai',mono:'JetBrains Mono',baseSize:16,ratio:1.25,desktopBase:14,desktopRatio:1.15,lhBody:1.6,lhHeading:1.25,
     weights:{regular:400,medium:500,semibold:600,bold:700}},
   spacing:{base:4},
   radius:{sm:4,md:8,lg:12,xl:16},
@@ -489,7 +493,7 @@ const BASE = {
   rules:DEFAULT_RULES,
   comp:{selected:[],type:'',sourceMd:null,includeUnused:true},
   basic:{brand:'#2563eb',tone:'cool',preset:'Corporate Blue (default)'},
-  export:{fileName:'DESIGN.md',formats:{css:false,tw4:true,tw3:false,wpf:false,winforms:false,qt:false,tk:false,flutter:false,json:true},iconMap:true,embedConfig:true},
+  export:{fileName:'DESIGN.md',formats:{css:false,tw4:true,tw3:false,wpf:false,winforms:false,qt:false,tk:false,ctk:false,flutter:false,json:true},iconMap:true,embedConfig:true},
 };
 
 const PRESETS = {
@@ -539,7 +543,10 @@ function lum(h){ const c=hexToRgb(h).map(v=>{v/=255;return v<=0.03928?v/12.92:Ma
 function contrast(a,b){ const x=lum(a),y=lum(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05); }
 const grade = r => r>=7?'AAA':r>=4.5?'AA':r>=3?'AA Large':'Fail';
 function scale(hex){ return {50:mix(hex,'#ffffff',.95),100:mix(hex,'#ffffff',.9),200:mix(hex,'#ffffff',.75),300:mix(hex,'#ffffff',.6),400:mix(hex,'#ffffff',.3),500:hex,600:mix(hex,'#000000',.15),700:mix(hex,'#000000',.3),800:mix(hex,'#000000',.45),900:mix(hex,'#000000',.6),950:mix(hex,'#000000',.75)}; }
-const typeScale = t => TYPE_STEPS.map(([k,n])=>{ const px=Math.round(t.baseSize*Math.pow(t.ratio,n)*10)/10; return {k,px,rem:+(px/16).toFixed(4)}; });
+/* Desktop platforms get their own (smaller) scale: page titles ~24px instead of ~39px */
+const isDesktop = (p=S.platform) => (PLATFORMS[p]||{}).kind==='desktop';
+const scaleParams = (t, desk=isDesktop()) => desk ? {base:t.desktopBase||14, ratio:t.desktopRatio||1.15, desk:true} : {base:t.baseSize, ratio:t.ratio, desk:false};
+const typeScale = (t, desk) => { const {base,ratio}=scaleParams(t,desk); return TYPE_STEPS.map(([k,n])=>{ const px=Math.round(base*Math.pow(ratio,n)*10)/10; return {k,px,rem:+(px/16).toFixed(4)}; }); };
 function fontStack(primary, thai, kind){
   const fb = kind==='mono' ? ['ui-monospace','SFMono-Regular','Consolas','monospace'] : ['system-ui','-apple-system','"Segoe UI"','Roboto','sans-serif'];
   const list=[];
@@ -559,7 +566,7 @@ function load(){
   try{ const raw=localStorage.getItem('themeStudio.v1'); if(raw) return migrate(deepMerge(clone(BASE), JSON.parse(raw))); }catch(e){}
   return clone(BASE);
 }
-function migrate(o){ if(!['web-css','web-tw4','web-tw3','wpf','winforms','qt','tk','flutter','other'].includes(o.platform)) o.platform='web-tw4'; ['css','tw4','tw3','json'].forEach(k=>delete o.export[k]); delete o.meta.platform; return o; }
+function migrate(o){ if(!['web-css','web-tw4','web-tw3','wpf','winforms','qt','tk','ctk','flutter','other'].includes(o.platform)) o.platform='web-tw4'; ['css','tw4','tw3','json'].forEach(k=>delete o.export[k]); delete o.meta.platform; return o; }
 function save(){ try{ localStorage.setItem('themeStudio.v1', JSON.stringify(S)); }catch(e){} }
 
 /* =====================================================================
@@ -603,9 +610,13 @@ const TABS = {
     ${F.font('typography.thai','Thai fallback',THAI_FONTS)}
     ${F.font('typography.mono','Monospace',MONO_FONTS)}
     <p class="hint">Need a font that is not listed? Choose "Custom…" at the bottom of the list and type any Google Fonts name. The Thai fallback goes second in the font stack, so Thai characters render in that font automatically.</p>
-    <h3>Scale</h3>
+    <h3>Scale — web & mobile</h3>
     ${F.num('typography.baseSize','Base size',10,24,1,'px')}
     ${F.sel('typography.ratio','Scale ratio',[[1.125,'1.125 Major Second (dense)'],[1.2,'1.2 Minor Third'],[1.25,'1.25 Major Third'],[1.333,'1.333 Perfect Fourth'],[1.414,'1.414 Augmented Fourth']])}
+    <h3>Scale — desktop apps</h3>
+    ${F.num('typography.desktopBase','Base size',10,20,1,'px')}
+    ${F.sel('typography.desktopRatio','Scale ratio',[[1.1,'1.1 (very dense)'],[1.125,'1.125 Major Second'],[1.15,'1.15 (default)'],[1.2,'1.2 Minor Third'],[1.25,'1.25 Major Third']])}
+    <p class="hint">Used when the platform is WPF, WinForms, PyQt, Tkinter or CustomTkinter. Desktop windows need smaller text than web pages: ${typeScale(S.typography,true).filter(s=>['base','2xl','3xl'].includes(s.k)).map(s=>`${s.k} ${Math.round(s.px)}px`).join(' · ')}.${isDesktop()?' <b>Active for the current platform.</b>':''}</p>
     ${F.num('typography.lhBody','Line height body',1,2.2,0.05)}
     ${F.num('typography.lhHeading','Line height heading',1,2,0.05)}
     <h3>Weights</h3>
@@ -636,7 +647,8 @@ const TABS = {
     ${lib.stroke?F.num('icons.strokeWidth','Stroke width',0.5,3,0.25):''}
     ${S.icons.library==='custom'?F.text('icons.customName','Library name')+F.area('icons.customNotes','Usage notes / install'):''}
     <p class="hint">The .md includes install instructions, a usage example, and an action → icon name mapping table (so every project uses the same icons).${lib.site?` <a href="${lib.site}" target="_blank">Browse icons ↗</a>`:''}</p>
-    <h3>Sample</h3><div id="iconSample" style="--icon-size:${S.icons.size}px">${iconSampleRow()}</div>`}],
+    <h3>Sample</h3><div id="iconSample" style="--icon-size:${S.icons.size}px">${iconSampleRow()}</div>
+    ${iconPlatformHint()}`}],
   components:['Components', ()=>`
     <h3>Project type</h3>
     <select class="inp" data-ctype><option value="">— Choose project type —</option>${Object.entries(PROJECT_TYPES).map(([k,t])=>`<option value="${k}" ${S.comp.type===k?'selected':''}>${esc(t.label)}</option>`).join('')}</select>
@@ -646,7 +658,7 @@ const TABS = {
     <p class="hint">${S.comp.sourceMd?'Using your imported list.':'Using the built-in list (from ui_component.md + Theme Studio extras).'} Import your own .md with "## Category" headings and "* **Name**" bullets.</p>
     <div class="row"><button class="btn sm" data-act="comp-import">⬆ Import list (.md)</button>${S.comp.sourceMd?'<button class="btn sm" data-act="comp-reset">Reset to built-in</button>':''}</div>
     <h3>Output</h3>
-    ${F.check('comp.includeUnused','List unused components as "do not use" in DESIGN.md')}`],
+    ${F.check('comp.includeUnused','List unselected components in DESIGN.md (AI won\'t add them on its own, but builds them when you ask)')}`],
   motion:['Motion', ()=>`
     <h3>Duration</h3>
     ${F.num('motion.fast','Fast',0,1000,10,'ms')}${F.num('motion.base','Base',0,1000,10,'ms')}${F.num('motion.slow','Slow',0,2000,10,'ms')}
@@ -703,9 +715,12 @@ const FONT_PAIRS = [
   {id:'tech',cat:'Technical & editorial',name:'Tech / Dashboard',desc:'SCADA, monitoring, industrial',heading:'Chakra Petch',body:'Bai Jamjuree',thai:'Bai Jamjuree',mono:'IBM Plex Mono'},
   {id:'serif',cat:'Technical & editorial',name:'Elegant Serif',desc:'Premium, editorial, reports',heading:'Playfair Display',body:'Lora',thai:'Noto Serif Thai',mono:'JetBrains Mono'},
   {id:'editorial',cat:'Technical & editorial',name:'Classic Editorial',desc:'Serif headings + readable body',heading:'Trirong',body:'Sarabun',thai:'Sarabun',mono:'JetBrains Mono'},
+  // Desktop: fonts that ship with Windows (nothing to bundle)
+  {id:'win',cat:'Desktop (Windows built-in)',name:'Windows Native',desc:'No font files to ship. Best for WPF / Qt',heading:'Segoe UI',body:'Segoe UI',thai:'Leelawadee UI',mono:'Consolas'},
+  {id:'winthai',cat:'Desktop (Windows built-in)',name:'Windows Thai UI',desc:'One Thai-capable font everywhere. Best for Tkinter / WinForms',heading:'Leelawadee UI',body:'Leelawadee UI',thai:'Leelawadee UI',mono:'Consolas'},
 ];
 const CORNERS = {sharp:{label:'Sharp',r:{sm:2,md:4,lg:6,xl:8},demo:2}, default:{label:'Soft',r:{sm:4,md:8,lg:12,xl:16},demo:5}, rounded:{label:'Rounded',r:{sm:6,md:12,lg:16,xl:24},demo:9}};
-const DENSITY = {compact:{label:'Compact',hint:'Data-heavy apps, dashboards',c:[28,34,42],base:14}, comfortable:{label:'Comfortable',hint:'Most apps',c:[32,40,48],base:16}, spacious:{label:'Spacious',hint:'Touch screens, kiosks',c:[36,48,56],base:17}};
+const DENSITY = {compact:{label:'Compact',hint:'Data-heavy apps, dashboards',c:[28,34,42],base:14,db:13}, comfortable:{label:'Comfortable',hint:'Most apps',c:[32,40,48],base:16,db:14}, spacious:{label:'Spacious',hint:'Touch screens, kiosks',c:[36,48,56],base:17,db:15}};
 const DEPTH = {none:'Flat (no shadow)', subtle:'Subtle', soft:'Soft'};
 const ICON_QUICK = ['lucide','material','fluent','tabler','phosphor','heroicons','fontawesome','bootstrap'];
 
@@ -753,19 +768,22 @@ function renderBasic(){
       return `<div class="blabel" style="margin-top:0">Category</div>
      <select class="inp" data-fontcat>${cats.map(c=>`<option value="${esc(c)}" ${c===UI.fontCat?'selected':''}>${esc(c)} (${FONT_PAIRS.filter(f=>f.cat===c).length})${pairOn&&pairOn.cat===c?'  ✓':''}</option>`).join('')}</select>
      <div class="cards" style="margin-top:10px">${list.map(f=>`<button class="copt ${pairOn&&pairOn.id===f.id?'on':''}" data-act="font" data-v="${f.id}"><div style="font-family:'${f.heading}','${f.thai}',sans-serif;font-size:20px;font-weight:700;line-height:1.3">Aa กขค</div><div style="font-family:'${f.body}','${f.thai}',sans-serif;font-size:12px;margin:2px 0 4px">ตัวอย่าง Sample 123</div><b>${f.name}</b><small>${esc(f.desc)}</small><small style="margin-top:4px;font-family:var(--app-mono,monospace)">${esc(f.heading===f.body?f.heading:f.heading+' / '+f.body)}${f.thai!==f.body?' + '+esc(f.thai):''}</small></button>`).join('')}</div>
-     ${pairOn?'':`<p class="hint" style="margin-top:8px">Current fonts were customised in Advanced: ${esc(T.heading)} / ${esc(T.body)} + ${esc(T.thai)}. Pick a card to replace them.</p>`}`; })())}
+     ${pairOn?'':`<p class="hint" style="margin-top:8px">Current fonts were customised in Advanced: ${esc(T.heading)} / ${esc(T.body)} + ${esc(T.thai)}. Pick a card to replace them.</p>`}
+     ${isDesktop()?`<p class="hint" style="margin-top:8px">🖥 <b>Desktop app:</b> ${(()=>{ const need=uniqueFonts().filter(f=>!isWinFont(f)); return need.length?`${esc(need.join(', '))} must be shipped as .ttf files in <code>assets/fonts/</code> (the exported code loads them and falls back to Windows fonts when a file is missing).`:'all fonts are built into Windows, nothing to ship.'; })()} No files to manage? Use the <a href="#" data-act="fontcat" data-v="Desktop (Windows built-in)">Windows built-in</a> pairs.</p>`:''}`; })())}
   ${sec(5,'Shape & spacing','',
     `<div class="blabel" style="margin-top:0">Corners</div>
      <div class="chips">${Object.entries(CORNERS).map(([k,o])=>`<button class="chip ${eqR(S.radius,o.r)?'on':''}" data-act="corner" data-v="${k}"><span class="shape-demo"><i style="border-radius:${o.demo}px"></i>${o.label}</span></button>`).join('')}</div>
      <div class="blabel">Density (size of buttons, inputs, text)</div>
      <div class="chips">${Object.entries(DENSITY).map(([k,o])=>`<button class="chip ${c.controlMd===o.c[1]&&T.baseSize===o.base?'on':''}" data-act="density" data-v="${k}" title="${o.hint}">${o.label}</button>`).join('')}</div>
      <div class="blabel">Shadows</div>
-     <div class="chips">${Object.entries(DEPTH).map(([k,l])=>`<button class="chip ${S.shadow===k?'on':''}" data-act="depth" data-v="${k}">${l}</button>`).join('')}</div>`)}
+     <div class="chips">${Object.entries(DEPTH).map(([k,l])=>`<button class="chip ${S.shadow===k?'on':''}" data-act="depth" data-v="${k}">${l}</button>`).join('')}</div>
+     ${(!capOk('radius')||!capOk('shadow'))?`<p class="hint" style="margin-top:8px">🖥 ${esc(PLATFORMS[S.platform].label.replace(/^[^—]*— /,''))} cannot draw ${[!capOk('radius')&&'rounded corners',!capOk('shadow')&&'shadows'].filter(Boolean).join(' or ')}, so the preview shows what the app will really look like. DESIGN.md tells the AI to use a 1px border instead. These settings still apply to other platforms.${S.platform==='tk'?' Want rounded widgets? Choose <b>CustomTkinter</b> in step 1.':''}</p>`:''}`)}
   ${sec(6,'Icons','Every project will use the same icon set and icon names.',
     `<div class="chips">${ICON_QUICK.map(k=>`<button class="chip ${S.icons.library===k?'on':''}" data-act="icons" data-v="${k}">${ICON_LIBS[k].name}</button>`).join('')}</div>
      <div class="blabel">Style</div>
      <div class="chips">${ICON_LIBS[S.icons.library].styles.map(st=>`<button class="chip ${S.icons.style===st?'on':''}" data-act="iconstyle" data-v="${st}">${st}</button>`).join('')}</div>
-     <div id="iconSample" style="--icon-size:${S.icons.size}px">${iconSampleRow()}</div>`)}
+     <div id="iconSample" style="--icon-size:${S.icons.size}px">${iconSampleRow()}</div>
+     ${iconPlatformHint()}`)}
   ${sec(7,'Components',`Pick the type of project to pre-select the UI components it needs, then fine-tune in the gallery.`,
     `<select class="inp" data-ctype><option value="">— Choose project type —</option>${Object.entries(PROJECT_TYPES).map(([k,t])=>`<option value="${k}" ${S.comp.type===k?'selected':''}>${esc(t.label)}</option>`).join('')}</select>
      <p class="hint" style="margin:8px 0"><b>${S.comp.selected.length}</b> of ${getLibrary().items.length} components selected${compTypeState()&&compTypeState()!==(PROJECT_TYPES[S.comp.type]||{}).label?' (customised)':''}.</p>
@@ -805,7 +823,7 @@ $('#form').addEventListener('input', e=>{
   document.querySelectorAll(`#form [data-path="${p}"]`).forEach(o=>{ if(o!==el){ if(o.type==='color') o.value=String(v).slice(0,7); else if(o.type!=='checkbox') o.value=v; } });
   if(p==='icons.library') renderForm();
   else if(p.startsWith('icons.')){ const bx=document.getElementById('iconSample'); if(bx){ bx.style.setProperty('--icon-size',S.icons.size+'px'); bx.innerHTML=iconSampleRow(); } }
-  if(p==='platform'){ S.export.formats=formatsFor(v); }
+  if(p==='platform'){ S.export.formats=formatsFor(v); renderForm(); if(UI.view==='components') scheduleCompGrid(); }
   update();
 });
 $('#form').addEventListener('click', e=>{
@@ -813,6 +831,8 @@ $('#form').addEventListener('click', e=>{
   const v=a.dataset.v, act=a.dataset.act;
   if(act==='go-adv'){ setLevel('advanced'); return; }
   if(act==='go-comp'){ setView('components'); return; }
+  if(act==='iconpack'){ exportIconPack(); return; }
+  if(act==='fontcat'){ UI.fontCat=v; renderForm(); return; }
   if(act==='comp-import'){ UI.importKind='components'; $('#fileIn').click(); return; }
   if(act==='comp-reset'){ if(confirm('Go back to the built-in component list?')){ S.comp.sourceMd=null; LIB_CACHE.key=null; renderForm(); update(); if(UI.view==='components') renderComponents(); } return; }
   if(act==='preset'){ applyPresetByName(v); toast('Style: '+v); }
@@ -820,7 +840,7 @@ $('#form').addEventListener('click', e=>{
   if(act==='tone'){ S.basic.tone=v; S.basic.preset=null; if(!S.basic.brand) S.basic.brand=S.colors.light.primary; applyBrand(); }
   if(act==='font'){ const f=FONT_PAIRS.find(x=>x.id===v); Object.assign(S.typography,{heading:f.heading,body:f.body,thai:f.thai,mono:f.mono}); }
   if(act==='corner') S.radius={...CORNERS[v].r};
-  if(act==='density'){ const d=DENSITY[v]; Object.assign(S.components,{controlSm:d.c[0],controlMd:d.c[1],controlLg:d.c[2]}); S.typography.baseSize=d.base; }
+  if(act==='density'){ const d=DENSITY[v]; Object.assign(S.components,{controlSm:d.c[0],controlMd:d.c[1],controlLg:d.c[2]}); S.typography.baseSize=d.base; S.typography.desktopBase=d.db; }
   if(act==='depth') S.shadow=v;
   if(act==='icons'){ S.icons.library=v; S.icons.style=ICON_LIBS[v].styles[0]; }
   if(act==='iconstyle') S.icons.style=v;
@@ -935,6 +955,9 @@ function cssVarsFor(mode){
   v['--focus-ring-width']=S.components.focusRingWidth+'px'; v['--focus-ring-offset']=S.components.focusRingOffset+'px';
   v['--icon-size']=S.icons.size+'px'; v['--icon-stroke']=S.icons.strokeWidth;
   v['--duration-fast']=S.motion.fast+'ms'; v['--duration-base']=S.motion.base+'ms'; v['--duration-slow']=S.motion.slow+'ms'; v['--ease-standard']=S.motion.easing;
+  // Preview what the target platform can actually draw (e.g. Tkinter: square corners, no shadows)
+  if(!capOk('radius')) ['sm','md','lg','xl','full'].forEach(k=>v['--radius-'+k]='0px');
+  if(!capOk('shadow') && capsFor().shadow[0]==='no') ['sm','md','lg','xl'].forEach(k=>v['--shadow-'+k]='none');
   return v;
 }
 
@@ -943,7 +966,7 @@ const KNOWN_FONTS = new Set([...SANS_FONTS,...THAI_FONTS,...MONO_FONTS]);
 function ensureFonts(any=false, list=null){
   const T=S.typography;
   (list||[T.heading,T.body,T.thai,T.mono]).forEach(f=>{
-    if(!f || loadedFonts.has(f) || ['system-ui','ui-monospace','(none)'].includes(f)) return;
+    if(!f || loadedFonts.has(f) || isWinFont(f) || ['system-ui','ui-monospace','(none)'].includes(f)) return;
     if(!any && !KNOWN_FONTS.has(f)) return;
     loadedFonts.add(f);
     const l=document.createElement('link'); l.rel='stylesheet';
@@ -1089,8 +1112,8 @@ function genTokens(){
 }
 function googleFontsLink(){
   const T=S.typography, w=[...new Set(Object.values(T.weights))].sort((a,b)=>a-b).join(';');
-  const fams=[...new Set([T.heading,T.body,T.thai].filter(f=>f&&!['system-ui','(none)'].includes(f)))].map(f=>`family=${f.replace(/ /g,'+')}:wght@${w}`);
-  if(T.mono && T.mono!=='ui-monospace') fams.push(`family=${T.mono.replace(/ /g,'+')}:wght@400;500`);
+  const fams=[...new Set([T.heading,T.body,T.thai].filter(f=>f&&!isWinFont(f)&&!['system-ui','(none)'].includes(f)))].map(f=>`family=${f.replace(/ /g,'+')}:wght@${w}`);
+  if(T.mono && T.mono!=='ui-monospace' && !isWinFont(T.mono)) fams.push(`family=${T.mono.replace(/ /g,'+')}:wght@400;500`);
   return fams.length?`https://fonts.googleapis.com/css2?${fams.join('&')}&display=swap`:'';
 }
 
@@ -1104,12 +1127,34 @@ const PLATFORMS = {
   'wpf':     {label:'Desktop — WPF (.NET / XAML)', naming:'wpf', formats:['wpf'], kind:'desktop'},
   'winforms':{label:'Desktop — WinForms (.NET / C#)', naming:'cs', formats:['winforms'], kind:'desktop'},
   'qt':      {label:'Desktop — PyQt / PySide (Qt + QSS)', naming:'py', formats:['qt'], kind:'desktop'},
-  'tk':      {label:'Desktop — Tkinter / CustomTkinter (Python)', naming:'py', formats:['tk'], kind:'desktop'},
+  'tk':      {label:'Desktop — Tkinter / ttk (Python)', naming:'py', formats:['tk'], kind:'desktop'},
+  'ctk':     {label:'Desktop — CustomTkinter (Python, rounded widgets)', naming:'py', formats:['ctk'], kind:'desktop'},
   'flutter': {label:'Cross-platform — Flutter (Dart)', naming:'dart', formats:['flutter'], kind:'app'},
   'other':   {label:'Other / Multiple platforms (tokens JSON)', naming:'json', formats:['json'], kind:'other'},
 };
-const FORMATS = {css:'CSS variables (global.css)', tw4:'Tailwind v4 (@theme)', tw3:'Tailwind v3 (tailwind.config.js)', wpf:'WPF ResourceDictionary (XAML)', winforms:'WinForms Theme class (C#)', qt:'PyQt / PySide: theme.py + QSS', tk:'Tkinter: theme.py + ttk style', flutter:'Flutter: ThemeData + tokens (Dart)', json:'Design tokens (JSON)'};
+const FORMATS = {css:'CSS variables (global.css)', tw4:'Tailwind v4 (@theme)', tw3:'Tailwind v3 (tailwind.config.js)', wpf:'WPF ResourceDictionary (XAML)', winforms:'WinForms Theme class (C#)', qt:'PyQt / PySide: theme.py + QSS', tk:'Tkinter: theme.py + ttk style', ctk:'CustomTkinter: theme.py (ThemeManager)', flutter:'Flutter: ThemeData + tokens (Dart)', json:'Design tokens (JSON)'};
 const formatsFor = p => Object.fromEntries(Object.keys(FORMATS).map(k=>[k, (PLATFORMS[p]||PLATFORMS.other).formats.includes(k) || k==='json']));
+
+/* ---------- What each platform can render, and the approved substitute when it cannot ---------- */
+const CAP_ROWS = [['radius','Rounded corners'],['shadow','Shadows / elevation'],['alpha','Translucent overlays (modal backdrop, scrim)'],['fonts','Custom fonts'],['thai','Per-character font fallback (Thai + Latin)'],['svg','SVG icons'],['motion','Animation']];
+const CAP_LABEL = {yes:'✅ Native', partial:'⚠️ Partial', limited:'⚠️ Limited', bundle:'📦 Ship font files', no:'❌ Not available'};
+const TK_CAPS = {
+  alpha:['partial','Only a whole window can be translucent (`-alpha`). Modal = `Toplevel` + `transient()` + `grab_set()`, no dimmed backdrop'],
+  fonts:['bundle','`load_bundled_fonts()` in theme.py registers `assets/fonts/*.ttf` at runtime (no install); `family()` falls back to Windows fonts'],
+  thai:['no','Tk picks one font per widget. Use `FONT["ui"]` (Thai-capable) for all text; headings use the Heading font only if it contains Thai'],
+  motion:['limited','`after()` loops only. Keep motion to instant state changes'],
+};
+const CAPS = {
+  web:{radius:['yes',''],shadow:['yes',''],alpha:['yes',''],fonts:['yes','Google Fonts or self-hosted'],thai:['yes','CSS font stack'],svg:['yes',''],motion:['yes','']},
+  wpf:{radius:['yes','`CornerRadius` on `Border` / control templates'],shadow:['partial','`DropShadowEffect` only on popups, menus and dialogs; cards use the 1px Border (effects are expensive)'],alpha:['yes','Semi-transparent brush overlay'],fonts:['bundle','.ttf as Resource (Section 2)'],thai:['yes','Comma-separated `FontFamily` list'],svg:['yes','MahApps IconPacks or SharpVectors (Section 6)'],motion:['yes','`Storyboard`']},
+  winforms:{radius:['no','Square corners + 1px Border. Rounded only in custom-painted controls'],shadow:['no','1px Border color; dialogs rely on the OS window shadow'],alpha:['partial','Whole-form `Opacity` only. Modal = `ShowDialog()` without a dimmed backdrop'],fonts:['bundle','`PrivateFontCollection` (Section 2)'],thai:['no','Use the Thai font as the main UI font for every control'],svg:['no','PNG icon pack (Section 6)'],motion:['limited','`Timer` only; prefer no animation']},
+  qt:{radius:['yes','QSS `border-radius`'],shadow:['partial','`QGraphicsDropShadowEffect` on popups / dialogs only; cards use the 1px Border'],alpha:['yes','`rgba()` in QSS'],fonts:['bundle','`QFontDatabase.addApplicationFont` (Section 2)'],thai:['yes','Qt falls back per character'],svg:['yes','`QIcon("x.svg")` or qtawesome (Section 6)'],motion:['yes','`QPropertyAnimation`']},
+  tk:{radius:['no','Square corners + 1px Border (ttk cannot round corners)'],shadow:['no','1px Border color, no drop shadows. Separate layers with Surface vs Background'],svg:['no','PNG icon pack (Section 6) loaded with `icon()` in theme.py'],...TK_CAPS},
+  ctk:{radius:['yes','`corner_radius=RADIUS[...]`'],shadow:['no','`border_width=1, border_color=Border` instead of shadows'],svg:['no','PNG icon pack (Section 6) loaded with `icon()` → `CTkImage`'],...TK_CAPS},
+  flutter:{radius:['yes','`BorderRadius`'],shadow:['yes','`BoxShadow` / `elevation`'],alpha:['yes','`barrierColor`'],fonts:['bundle','`google_fonts` or bundled assets'],thai:['yes','`fontFamilyFallback`'],svg:['yes','Icon package / `flutter_svg`'],motion:['yes','Implicit animations']},
+};
+const capsFor = (p=S.platform) => CAPS[(PLATFORMS[p]||{}).kind==='web'?'web':p] || null;
+const capOk = (k,p) => { const c=capsFor(p); return !c || c[k][0]==='yes'; };
 
 const SHADOW_NUM = { // [blur, offsetY, opacity] for non-CSS platforms
   none:{sm:null,md:null,lg:null,xl:null},
@@ -1136,20 +1181,93 @@ const NAMES = {
 /* ---------- Font / icon guidance per platform ---------- */
 const gfUrl = f => `https://fonts.google.com/specimen/${f.replace(/ /g,'+')}`;
 function uniqueFonts(){ const T=S.typography; return [...new Set([T.heading,T.body,T.thai,T.mono].filter(f=>f&&!['system-ui','ui-monospace','(none)'].includes(f)))]; }
+/* Fallback families for desktop code: Thai-capable Windows fonts first when the theme has Thai */
+function desktopFallback(role){
+  const T=S.typography, hasThai=T.thai&&T.thai!=='(none)';
+  const self = role==='ui' ? (hasThai?T.thai:T.body) : T[role];
+  const base = role==='mono' ? ['Consolas','Cascadia Mono','Courier New'] : hasThai ? ['Leelawadee UI','Tahoma','Segoe UI'] : ['Segoe UI','Tahoma'];
+  const first = role!=='mono' && role!=='ui' && hasThai ? [T.thai] : [];
+  return [...new Set([...first, ...base])].filter(f=>f && f!==self);
+}
+const uiFamily = () => { const T=S.typography; return T.thai&&T.thai!=='(none)' ? T.thai : T.body; };
 function fontSetupMD(fence){
   const p=S.platform, T=S.typography, hasThai=T.thai&&T.thai!=='(none)';
-  const dl = uniqueFonts().map(f=>`- **${f}**: ${gfUrl(f)}`).join('\n');
-  const thaiNote = hasThai ? `\n> **Thai text:** this platform does not reliably fall back to another font per character. If the UI shows Thai, use **${T.thai}** (it also contains Latin glyphs) as the main UI font.\n` : '';
+  const need=uniqueFonts().filter(f=>!isWinFont(f)), builtin=uniqueFonts().filter(isWinFont);
+  const dl = need.map(f=>`- **${f}**: ${gfUrl(f)}`).join('\n');
+  const builtinNote = builtin.length ? `${builtin.map(f=>`**${f}**`).join(', ')} ${builtin.length>1?'are':'is'} built into Windows 10/11, nothing to ship.\n\n` : '';
+  const thaiNote = hasThai ? `\n> **Thai text:** this platform does not reliably fall back to another font per character. Use **${uiFamily()}** (it also contains Latin glyphs) as the main UI font.\n` : '';
+  if(isDesktop() && !need.length) return `**Fonts:** every font in this theme is built into Windows 10/11. Nothing to download or ship.\n${p==='winforms'||p==='tk'||p==='ctk'?thaiNote:''}\n`;
   switch(p){
+    case 'tk': case 'ctk': {
+      const ui=uiFamily(), headThai=!hasThai||THAI_CAPABLE.has(T.heading);
+      return `**Ship the font files with the app** (never ask users to install fonts): put the .ttf files in \`assets/fonts/\`. \`theme.py\` registers them for this process only with \`load_bundled_fonts()\` (call it before creating the root window). If a file is missing, \`family()\` silently uses the next font in the fallback list below. That is expected behaviour, not a deviation.\n\n${dl}\n\n${builtinNote}`+
+        `| Role | First choice | Fallback (already in theme.py) |\n|---|---|---|\n`+
+        `| UI text (\`FONT["ui"]\`) | ${ui} | ${desktopFallback('ui').join(' → ')} |\n| Headings | ${headThai?T.heading:ui} | ${desktopFallback('ui').join(' → ')} |\n| Monospace | ${T.mono} | ${desktopFallback('mono').join(' → ')} |\n\n`+
+        `> **Thai text:** Tk uses one font per widget, with no per-character fallback. All text uses \`FONT["ui"]\` = **${ui}**${headThai?'':`; the Heading font **${T.heading}** has no Thai glyphs, so headings use **${ui}** too (approved substitution)`}.\n\n`; }
     case 'web-css': case 'web-tw4': case 'web-tw3': {
       const gl=googleFontsLink(); return gl?`**Load fonts (Google Fonts):**\n\n`+fence('html',`<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link href="${gl}" rel="stylesheet">`)+`Self-host the same families (e.g. \`@fontsource/*\` or \`next/font\`) for offline / intranet apps.\n\n`:''; }
     case 'wpf': return `**Bundle fonts:** download the .ttf files and add them to \`Fonts/\` with *Build Action = Resource*.\n\n${dl}\n\n`+fence('xml',`<!-- bundled font syntax -->\n<FontFamily x:Key="Font.Body">pack://application:,,,/Fonts/#${T.body}</FontFamily>`)+`WPF accepts a comma-separated fallback list in \`FontFamily\` (see \`Tokens.xaml\`), so Thai characters fall back to ${hasThai?T.thai:'the system font'}.\n\n`;
     case 'winforms': return `**Bundle fonts:** download the .ttf files, copy them to \`Fonts/\` (*Copy to Output Directory*) and load them with \`PrivateFontCollection\` at startup, or install them on target machines.\n\n${dl}\n${thaiNote}\n`+fence('csharp',`var pfc = new System.Drawing.Text.PrivateFontCollection();\nforeach (var f in Directory.GetFiles("Fonts", "*.ttf")) pfc.AddFontFile(f);\n// keep 'pfc' alive for the app lifetime; then new Font(pfc.Families[0], ...)`);
     case 'qt': return `**Bundle fonts:** put the .ttf files in \`assets/fonts/\` and register them before creating widgets. Qt falls back per character automatically, so Thai renders with ${hasThai?T.thai:'the system font'} once it is registered.\n\n${dl}\n\n`+fence('python',`from pathlib import Path\nfrom PySide6.QtGui import QFontDatabase   # or PyQt6.QtGui\nfor f in Path("assets/fonts").glob("*.ttf"):\n    QFontDatabase.addApplicationFont(str(f))`);
-    case 'tk': return `**Fonts:** Tkinter only uses fonts installed on the system (or registered at runtime, e.g. \`pip install tkextrafont\`). Install these on dev and target machines:\n\n${dl}\n${thaiNote}\n`;
     case 'flutter': return `**Fonts:** use the \`google_fonts\` package, or bundle the .ttf files in \`assets/fonts/\` and declare them in \`pubspec.yaml\`:\n\n${dl}\n\n`+fence('yaml',`flutter:\n  fonts:\n`+uniqueFonts().map(f=>`    - family: ${f}\n      fonts:\n        - asset: assets/fonts/${f.replace(/ /g,'')}-Regular.ttf\n        - asset: assets/fonts/${f.replace(/ /g,'')}-SemiBold.ttf\n          weight: 600`).join('\n'));
     default: return `**Font files:** download from Google Fonts and bundle them with the app:\n\n${dl}\n\n`;
   }
+}
+/* File names used in the icon pack (same order as ICON_ACTIONS) + Windows icon-font code points (Segoe MDL2 Assets / Segoe Fluent Icons) */
+const ICON_FILE = ['home','search','settings','user','notifications','add','edit','delete','close','confirm','warning','info','menu','download','upload','logout'];
+const WIN_GLYPH = ['E80F','E721','E713','E77B','EA8F','E710','E70F','E74D','E711','E73E','E7BA','E946','E700','E896','E898','F3B1'];
+const needsIconPack = (p=S.platform) => ['tk','ctk','winforms'].includes(p);
+function iconPlatformHint(){
+  const p=S.platform, key=S.icons.library;
+  if(key==='custom') return '';
+  let msg='';
+  if(needsIconPack(p)) msg=`🖥 <b>${esc(PLATFORMS[p].label.replace(/^Desktop — /,''))}</b> cannot draw SVG icons. Download the icon pack: PNG files in light & dark colors at ${S.icons.size}px and ${S.icons.size*2}px. DESIGN.md tells the AI to load them from <code>assets/icons/</code>.`;
+  else if(p==='qt' && !ICON_PLATFORM.qt[key]) msg=`qtawesome has no ${esc(ICON_LIBS[key].name)}: the project will load SVG files. The icon pack contains them.`;
+  else msg='Optional: download the icons as SVG + PNG files.';
+  return `<div class="hint" style="margin-top:10px;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap"><span style="flex:1;min-width:180px">${msg}</span><button class="btn sm" data-act="iconpack">⬇ Icon pack (.zip)</button></div>`;
+}
+/* Minimal ZIP writer (store, no compression) so the icon pack needs no external library */
+const CRC_T = (()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+const crc32 = b => { let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c=CRC_T[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; };
+function makeZip(files){ // files: [{name, data:Uint8Array}]
+  const enc=new TextEncoder(), parts=[], central=[]; let off=0;
+  const u16=v=>[v&255,v>>8&255], u32=v=>[v&255,v>>8&255,v>>16&255,v>>>24&255];
+  files.forEach(f=>{ const nm=enc.encode(f.name), crc=crc32(f.data), sz=f.data.length;
+    const head=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(sz),...u32(sz),...u16(nm.length),...u16(0)]);
+    parts.push(head,nm,f.data);
+    central.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(sz),...u32(sz),...u16(nm.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nm);
+    off+=head.length+nm.length+sz; });
+  const cl=central.reduce((a,b)=>a+b.length,0);
+  return new Blob([...parts,...central,new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cl),...u32(off),...u16(0)])],{type:'application/zip'});
+}
+function svgToPng(svg, size, color){
+  return new Promise((res,rej)=>{
+    const s=styleSvg(svg).replace(/currentColor/g,color).replace('<svg',`<svg width="${size}" height="${size}"`);
+    const img=new Image(); img.onload=()=>{ const cv=document.createElement('canvas'); cv.width=cv.height=size; cv.getContext('2d').drawImage(img,0,0,size,size);
+      cv.toBlob(b=>b?b.arrayBuffer().then(a=>res(new Uint8Array(a))):rej(new Error('PNG encode failed')),'image/png'); };
+    img.onerror=()=>rej(new Error('SVG render failed')); img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
+  });
+}
+async function exportIconPack(){
+  if(S.icons.library==='custom'){ toast('Icon pack needs one of the built-in libraries'); return; }
+  toast('Building icon pack…'); loadLibIcons();
+  const keys=ICON_ACTIONS.map((_,i)=>(iconCandidates(i)||[]).join('|'));
+  for(let t=0; t<50 && !keys.every(k=>ICON_RESOLVED.has(k)); t++) await new Promise(r=>setTimeout(r,100));
+  const svgs=keys.map(k=>ICON_RESOLVED.get(k));
+  if(!svgs.some(Boolean)){ toast('Could not download icons (offline?)'); return; }
+  const enc=new TextEncoder(), files=[], sz=[S.icons.size, S.icons.size*2], modes=[['light',S.colors.light.text]].concat(S.darkMode?[['dark',S.colors.dark.text]]:[]);
+  try{
+    const jobs=[];
+    svgs.forEach((svg,i)=>{ if(!svg) return; const f=ICON_FILE[i];
+      files.push({name:`svg/${f}.svg`, data:enc.encode(styleSvg(svg))});
+      for(const [m,col] of modes) for(const s of sz) jobs.push(svgToPng(svg,s,col).then(data=>({name:`png/${m}/${f}_${s}.png`, data})));
+    });
+    files.push(...await Promise.all(jobs));
+  }catch(e){ toast('Icon pack failed: '+e.message); return; }
+  const lib=ICON_LIBS[S.icons.library], miss=ICON_FILE.filter((_,i)=>!svgs[i]);
+  files.push({name:'README.txt', data:enc.encode(`Icon pack for "${S.meta.name}" (generated by Theme Studio)\r\nLibrary: ${lib.name} (${S.icons.style})${lib.stroke?', stroke '+S.icons.strokeWidth:''}\r\nUnzip into assets/icons/ of your project.\r\n\r\npng/light/<name>_${sz[0]}.png  icon colored with the light Text token (${S.colors.light.text})\r\npng/light/<name>_${sz[1]}.png  2x for high-DPI screens\r\n${S.darkMode?`png/dark/...                same, colored with the dark Text token (${S.colors.dark.text})\r\n`:''}svg/<name>.svg              original vector (currentColor)\r\n\r\n`+ICON_ACTIONS.map((a,i)=>`${ICON_FILE[i].padEnd(14)} ${a}${svgs[i]?'':'  (missing)'}`).join('\r\n')+'\r\n')});
+  download(`icons-${S.icons.library}-${S.icons.style}.zip`, makeZip(files));
+  toast(miss.length?`Icon pack downloaded (${miss.length} missing: ${miss.join(', ')})`:`Icon pack downloaded: ${files.length-1} files`);
 }
 const ICON_PLATFORM = {
   wpf:{lucide:'PackIconLucide',material:'PackIconMaterial (Material Design Icons)',fontawesome:'PackIconFontAwesome',bootstrap:'PackIconBootstrapIcons',phosphor:'PackIconPhosphorIcons'},
@@ -1169,12 +1287,13 @@ function iconSetupMD(lib, fence){
     const pack=ICON_PLATFORM.wpf[key], cls=pack?pack.split(' ')[0]:'';
     return (pack?`**Recommended:** NuGet \`MahApps.Metro.IconPacks\` → \`${cls}\`${pack.includes('(')?' '+pack.slice(pack.indexOf('(')):''}.\n\n`+fence('xml',`xmlns:icons="http://metro.mahapps.com/winfx/xaml/iconpacks"\n<icons:${cls} Kind="Home" Width="${I.size}" Height="${I.size}" Foreground="{DynamicResource Brush.Text}"/>`)+`\`Kind\` values are PascalCase versions of the names below. If an icon is missing from the pack, use the SVG option.\n\n`:'')+`**SVG option:** ${svgNote} Render with NuGet \`SharpVectors.Wpf\` (\`<svgc:SvgViewbox Source="/assets/icons/house.svg" Width="${I.size}"/>\`).${key==='fluent'?' On Windows 11 the built-in **Segoe Fluent Icons** font matches Fluent UI icons.':''}\n\n`;
   }
-  if(p==='winforms') return `${svgNote}\n\nRender with NuGet \`Svg\` (\`SvgDocument.Open(path).Draw(${I.size}, ${I.size})\`) and recolor to the current Text color, or pre-export PNGs at 1x / 1.5x / 2x for DPI scaling.${key==='fontawesome'?' Alternatively use NuGet `FontAwesome.Sharp` (`IconButton`, `IconPictureBox`).':''}\n\n`;
+  const pack = `**Icon pack (recommended):** in Theme Studio click **Icons → ⬇ Icon pack (.zip)** and unzip it into \`assets/icons/\`. It contains every icon of the mapping table below as \`png/{light|dark}/{file}_{size}.png\` at ${I.size}px and ${I.size*2}px (2× for high-DPI), already colored with the Text token of each mode, plus the original \`svg/\` files.`;
+  if(p==='tk' || p==='ctk') return `${pack}\n\nLoad them with \`icon("${ICON_FILE[0]}")\` from \`theme.py\` (Section ${S.comp.selected.length?12:11}). ${p==='ctk'?'It returns a `CTkImage` that switches automatically between the light and dark PNG.':'It returns a cached `tk.PhotoImage` (Tk 8.6 reads PNG natively); keep a reference on the widget.'}\n\n**No icon pack yet?** Fall back to the Windows icon font **Segoe Fluent Icons** (Windows 11) / **Segoe MDL2 Assets** (Windows 10) using the code points in the mapping table, for **all** icons at once (never mix the two sources on one screen).\n\n`;
+  if(p==='winforms') return `${pack}\n\nOr render SVGs at runtime: ${svgNote}\n\nRender with NuGet \`Svg\` (\`SvgDocument.Open(path).Draw(${I.size}, ${I.size})\`) and recolor to the current Text color, or pre-export PNGs at 1x / 1.5x / 2x for DPI scaling.${key==='fontawesome'?' Alternatively use NuGet `FontAwesome.Sharp` (`IconButton`, `IconPictureBox`).':''}\n\n`;
   if(p==='qt'){
     const qa=ICON_PLATFORM.qt[key];
-    return (qa?`**Recommended:** \`pip install qtawesome\` → prefix \`${qa[0]}\`.\n\n`+fence('python',`import qtawesome as qta\nbtn.setIcon(qta.icon("${qa[1]}", color=c["text"]))\nbtn.setIconSize(QSize(${I.size}, ${I.size}))`):'')+`**SVG option:** ${svgNote} Load with \`QIcon("assets/icons/house.svg")\`; for theme-aware colors keep \`stroke="currentColor"\` in the SVG and replace it with the token color before loading.\n\n`;
+    return (qa?`**Recommended:** \`pip install qtawesome\` → prefix \`${qa[0]}\`.\n\n`+fence('python',`import qtawesome as qta\nbtn.setIcon(qta.icon("${qa[1]}", color=c["text"]))\nbtn.setIconSize(QSize(${I.size}, ${I.size}))`):`> qtawesome does not include **${lib.name}**, so use SVG files (below). The Theme Studio icon pack (**Icons → ⬇ Icon pack**) already contains them in \`svg/\`.\n\n`)+`**SVG option:** ${svgNote} Load with \`QIcon("assets/icons/house.svg")\`; for theme-aware colors keep \`stroke="currentColor"\` in the SVG and replace it with the token color before loading.\n\n`;
   }
-  if(p==='tk') return `${svgNote}\n\nConvert to PNG at ${I.size}px and ${I.size*2}px (e.g. \`cairosvg\`), one set per mode (icon color = Text token). Load with \`PIL.ImageTk.PhotoImage\` or \`customtkinter.CTkImage(light_image=..., dark_image=..., size=(${I.size}, ${I.size}))\`.\n\n`;
   if(p==='flutter'){
     const f=ICON_PLATFORM.flutter[key];
     return f?`**Package:** \`${f[0]}\` (check the latest version on pub.dev)\n\n`+fence('dart',f[1].replace('SIZE',I.size)):`${svgNote} Render with \`flutter_svg\`.\n\n`;
@@ -1203,7 +1322,11 @@ def colors(mode: str = "light") -> dict:
     return COLORS_DARK if mode == "dark" else COLORS_LIGHT
 
 
-FONT = ${pyDict([['heading',T.heading],['body',T.body],['thai',T.thai==='(none)'?null:T.thai],['mono',T.mono]])}
+FONT = ${pyDict([['heading',T.heading],['body',T.body],['thai',T.thai==='(none)'?null:T.thai],['mono',T.mono],['ui',uiFamily()]])}
+# Used in order when a font is not available (e.g. a .ttf missing from assets/fonts/). Windows fonts last.
+FONT_FALLBACK = {
+${['heading','body','ui','mono'].map(r=>`    "${r}": ${JSON.stringify(desktopFallback(r))},`).join('\n')}
+}
 FONT_SIZE = ${pyDict(typeScale(T).map(s=>[s.k,Math.round(s.px)]))}  # px
 FONT_WEIGHT = ${pyDict(Object.entries(T.weights))}
 LINE_HEIGHT = {"body": ${T.lhBody}, "heading": ${T.lhHeading}}
@@ -1289,17 +1412,96 @@ def apply_theme(app, mode: str = "light") -> None:
 #   card_frame.setProperty("card", True)
 `;
 }
-function genTk(){
-  return `# theme.py  (Tkinter ttk / CustomTkinter)\n`+genPyTokens()+`
-# ---------------------------------------------------------------- ttk style
+/* Shared Tk helpers: bundled fonts (no install), font fallback, icon pack */
+function tkCommonPy(ctk){
+  const T=S.typography, hasThai=T.thai&&T.thai!=='(none)';
+  const headThai = !hasThai || THAI_CAPABLE.has(T.heading);
+  const iconFn = ctk ? `def icon(name: str, size: int = ICON["size"]) -> "ctk.CTkImage":
+    """Icon from the Theme Studio icon pack, switching light/dark automatically (needs Pillow).
+    Files: assets/icons/png/<light|dark>/<name>_<size>.png"""
+    key = (name, size)
+    if key not in _icon_cache:
+        from PIL import Image
+        folder = ASSETS / "icons" / "png"
+        big = size * 2  # use the 2x file so icons stay sharp on high-DPI screens
+        light = Image.open(folder / "light" / f"{name}_{big}.png")
+        dark_file = folder / "dark" / f"{name}_{big}.png"
+        dark = Image.open(dark_file) if dark_file.exists() else light
+        _icon_cache[key] = ctk.CTkImage(light_image=light, dark_image=dark, size=(size, size))
+    return _icon_cache[key]` : `def icon(name: str, mode: str = "light", size: int = ICON["size"]) -> tk.PhotoImage:
+    """Icon from the Theme Studio icon pack (Tk 8.6 reads PNG natively). Cached, so the image
+    is not garbage-collected. Files: assets/icons/png/<light|dark>/<name>_<size>.png"""
+    key = (name, mode, size)
+    if key not in _icon_cache:
+        path = ASSETS / "icons" / "png" / mode / f"{name}_{size}.png"
+        if not path.exists() and mode == "dark":
+            path = ASSETS / "icons" / "png" / "light" / f"{name}_{size}.png"
+        _icon_cache[key] = tk.PhotoImage(file=str(path))
+    return _icon_cache[key]`;
+  return `
+# ---------------------------------------------------------------- fonts & icons
+import sys
+from pathlib import Path
 import tkinter as tk
+from tkinter import font as tkfont
+${ctk?'import customtkinter as ctk\n':''}
+ASSETS = Path(__file__).resolve().parent / "assets"  # adjust if theme.py is not next to assets/
+HEADING_HAS_THAI = ${headThai?'True':'False'}  # False: the heading font has no Thai glyphs, so headings use FONT["ui"]
+
+
+def load_bundled_fonts(folder: Path = ASSETS / "fonts") -> int:
+    """Register the .ttf/.otf files in assets/fonts/ for THIS process only (nothing is installed).
+    Call once before creating the root window. Returns how many files were registered."""
+    files = [p for ext in ("*.ttf", "*.otf") for p in Path(folder).glob(ext)]
+    if not files or sys.platform != "win32":
+        return 0  # macOS / Linux: install the fonts, or use the tkextrafont package
+    import ctypes
+    FR_PRIVATE = 0x10
+    return sum(ctypes.windll.gdi32.AddFontResourceExW(str(p), FR_PRIVATE, 0) > 0 for p in files)
+
+
+_family_cache: dict = {}
+
+
+def family(role: str = "ui") -> str:
+    """First available family for "ui", "heading" or "mono", walking FONT_FALLBACK.
+    Falling back (e.g. to Leelawadee UI) when a bundled font is missing is expected, not an error."""
+    if role not in _family_cache:
+        root = getattr(tk, "_default_root", None)
+        if root is None:  # no window yet: ask a temporary hidden one
+            tmp = tk.Tk()
+            tmp.withdraw()
+            available = set(tkfont.families(tmp))
+            tmp.destroy()
+        else:
+            available = set(tkfont.families(root))
+        if role == "heading":
+            candidates = [FONT["heading"] if HEADING_HAS_THAI else FONT["ui"]] + FONT_FALLBACK["ui"]
+        else:
+            candidates = [FONT.get(role)] + FONT_FALLBACK.get(role, [])
+        _family_cache[role] = next((f for f in candidates if f and f in available), candidates[-1])
+    return _family_cache[role]
+
+
+_icon_cache: dict = {}
+
+
+${iconFn}
+`;
+}
+
+function genTk(){
+  return `# theme.py  (Tkinter + ttk)\n`+genPyTokens()+tkCommonPy(false)+`
+# ---------------------------------------------------------------- ttk style
 from tkinter import ttk
 
+# Platform substitutions (approved in DESIGN.md): ttk has no rounded corners, shadows or
+# translucent overlays. Cards = Surface + 1px Border; modals = Toplevel + grab_set().
 
-def ui_font(size_key: str = "base", weight: str = "normal", thai_ui: bool = True):
-    """Negative size = pixels in Tk. Uses the Thai font as UI font when thai_ui=True."""
-    family = FONT["thai"] if (thai_ui and FONT.get("thai")) else FONT["body"]
-    return (family, -FONT_SIZE[size_key], weight)
+
+def ui_font(size_key: str = "base", weight: str = "normal", role: str = "ui"):
+    """Tk font tuple. Negative size = pixels. role: "ui" (all text, Thai-safe), "heading", "mono"."""
+    return (family(role), -round(FONT_SIZE[size_key]), weight)
 
 
 def apply_ttk_style(root: tk.Misc, mode: str = "light") -> ttk.Style:
@@ -1307,15 +1509,20 @@ def apply_ttk_style(root: tk.Misc, mode: str = "light") -> ttk.Style:
     style = ttk.Style(root)
     style.theme_use("clam")  # 'clam' allows custom colors on every OS
     root.configure(bg=c["background"])
+    root.option_add("*Font", ui_font())
 
     style.configure(".", background=c["background"], foreground=c["text"], font=ui_font(),
                     bordercolor=c["border"], focuscolor=c["primary"], troughcolor=c["surface_alt"])
     style.configure("TFrame", background=c["background"])
-    style.configure("Card.TFrame", background=c["surface"], relief="solid", borderwidth=BORDER_WIDTH)
+    style.configure("Card.TFrame", background=c["surface"], relief="solid", borderwidth=BORDER_WIDTH,
+                    bordercolor=c["border"])  # card: 1px Border instead of radius + shadow
     style.configure("TLabel", background=c["background"], foreground=c["text"])
+    style.configure("Card.TLabel", background=c["surface"])
     style.configure("Muted.TLabel", foreground=c["text_muted"], font=ui_font("sm"))
-    style.configure("H1.TLabel", font=ui_font("4xl", "bold"))
-    style.configure("H2.TLabel", font=ui_font("3xl", "bold"))
+    style.configure("H1.TLabel", font=ui_font("3xl", "bold", "heading"))  # page title
+    style.configure("H2.TLabel", font=ui_font("2xl", "bold", "heading"))
+    style.configure("H3.TLabel", font=ui_font("xl", "bold", "heading"))
+    style.configure("KPI.TLabel", font=ui_font("4xl", "bold", "heading"))
 
     style.configure("TButton", background=c["surface_alt"], foreground=c["text"], borderwidth=BORDER_WIDTH,
                     relief="flat", padding=(SPACE[4], SPACE[2]), font=ui_font("sm", "bold"))
@@ -1336,16 +1543,102 @@ def apply_ttk_style(root: tk.Misc, mode: str = "light") -> ttk.Style:
     style.map("Treeview", background=[("selected", c["primary"])], foreground=[("selected", c["on_primary"])])
     return style
 
-# Usage (ttk):
-#   apply_ttk_style(root, "light")
-#   ttk.Button(frm, text="บันทึก", style="Primary.TButton")
-#
-# Usage (CustomTkinter) — ttk has no rounded corners, CustomTkinter does:
-#   import customtkinter as ctk
-#   c = colors("light")
-#   ctk.CTkButton(frm, text="บันทึก", fg_color=c["primary"], hover_color=c["primary_hover"],
-#                 text_color=c["on_primary"], corner_radius=RADIUS["md"], height=CONTROL_HEIGHT["md"],
-#                 font=ctk.CTkFont(FONT["body"], FONT_SIZE["sm"], "bold"))
+
+def modal(parent: tk.Misc, title: str) -> tk.Toplevel:
+    """Dialog substitute for a dimmed modal: centred Toplevel that blocks the parent."""
+    win = tk.Toplevel(parent)
+    win.title(title)
+    win.transient(parent)
+    win.configure(bg=colors()["surface"])
+    win.grab_set()
+    return win
+
+# Usage:
+#   load_bundled_fonts()                       # 1. before tk.Tk()
+#   root = tk.Tk()
+#   apply_ttk_style(root, "light")             # 2.
+#   ttk.Label(root, text="ภาพรวมระบบ", style="H1.TLabel").pack(anchor="w")
+#   ttk.Button(root, text="เพิ่มรายการ", image=icon("add"), compound="left", style="Primary.TButton").pack()
+`;
+}
+
+function genCtk(){
+  return `# theme.py  (CustomTkinter)\n`+genPyTokens()+tkCommonPy(true)+`
+# ---------------------------------------------------------------- CustomTkinter theme
+# Platform substitutions (approved in DESIGN.md): CustomTkinter rounds corners but has no
+# shadows: use border_width=1 + Border color. Modals = CTkToplevel + grab_set().
+
+
+def _pair(key: str) -> list:
+    """[light, dark] color pair: CustomTkinter switches with ctk.set_appearance_mode()."""
+    return [COLORS_LIGHT[key], COLORS_DARK[key]]
+
+
+def apply_ctk_theme(mode: str = "light") -> None:
+    """Call once, BEFORE creating ctk.CTk() or any widget. mode: "light" | "dark" | "system"."""
+    ctk.set_appearance_mode(mode)
+    t = ctk.ThemeManager.theme
+    P = _pair
+
+    def w(name: str, **values):
+        t.setdefault(name, {}).update(values)
+
+    w("CTk", fg_color=P("background"))
+    w("CTkToplevel", fg_color=P("background"))
+    w("CTkFrame", corner_radius=RADIUS["lg"], border_width=BORDER_WIDTH, fg_color=P("surface"),
+      top_fg_color=P("surface_alt"), border_color=P("border"))
+    w("CTkButton", corner_radius=RADIUS["md"], border_width=0, fg_color=P("primary"),
+      hover_color=P("primary_hover"), border_color=P("border"), text_color=P("on_primary"),
+      text_color_disabled=P("text_muted"))
+    w("CTkLabel", fg_color="transparent", text_color=P("text"))
+    w("CTkEntry", corner_radius=RADIUS["md"], border_width=BORDER_WIDTH, fg_color=P("surface"),
+      border_color=P("border"), text_color=P("text"), placeholder_text_color=P("text_muted"))
+    w("CTkCheckBox", corner_radius=RADIUS["sm"], fg_color=P("primary"), border_color=P("border"),
+      hover_color=P("primary_hover"), checkmark_color=P("on_primary"), text_color=P("text"),
+      text_color_disabled=P("text_muted"))
+    w("CTkSwitch", fg_color=P("border"), progress_color=P("primary"), button_color=P("surface"),
+      button_hover_color=P("surface_alt"), text_color=P("text"), text_color_disabled=P("text_muted"))
+    w("CTkRadioButton", fg_color=P("primary"), border_color=P("border"), hover_color=P("primary_hover"),
+      text_color=P("text"), text_color_disabled=P("text_muted"))
+    w("CTkProgressBar", fg_color=P("surface_alt"), progress_color=P("primary"), border_color=P("border"))
+    w("CTkSlider", fg_color=P("surface_alt"), progress_color=P("primary"), button_color=P("primary"),
+      button_hover_color=P("primary_hover"))
+    w("CTkOptionMenu", corner_radius=RADIUS["md"], fg_color=P("primary"), button_color=P("primary_hover"),
+      button_hover_color=P("primary_hover"), text_color=P("on_primary"), text_color_disabled=P("text_muted"))
+    w("CTkComboBox", corner_radius=RADIUS["md"], border_width=BORDER_WIDTH, fg_color=P("surface"),
+      border_color=P("border"), button_color=P("border"), button_hover_color=P("text_muted"),
+      text_color=P("text"), text_color_disabled=P("text_muted"))
+    w("CTkScrollbar", fg_color="transparent", button_color=P("border"), button_hover_color=P("text_muted"))
+    w("CTkSegmentedButton", corner_radius=RADIUS["md"], fg_color=P("surface_alt"), selected_color=P("primary"),
+      selected_hover_color=P("primary_hover"), unselected_color=P("surface_alt"),
+      unselected_hover_color=P("border"), text_color=P("text"), text_color_disabled=P("text_muted"))
+    w("CTkTextbox", corner_radius=RADIUS["md"], border_width=BORDER_WIDTH, fg_color=P("surface"),
+      border_color=P("border"), text_color=P("text"), scrollbar_button_color=P("border"),
+      scrollbar_button_hover_color=P("text_muted"))
+    w("CTkScrollableFrame", label_fg_color=P("surface_alt"))
+    w("DropdownMenu", fg_color=P("surface"), hover_color=P("surface_alt"), text_color=P("text"))
+    for os_name in ("Windows", "macOS", "Linux"):
+        t.setdefault("CTkFont", {}).setdefault(os_name, {}).update(
+            family=family("ui"), size=round(FONT_SIZE["base"]), weight="normal")
+
+
+def ctk_font(size_key: str = "base", weight: str = "normal", role: str = "ui") -> "ctk.CTkFont":
+    """CTkFont from the tokens (create after ctk.CTk()). role: "ui", "heading" or "mono"."""
+    return ctk.CTkFont(family=family(role), size=round(FONT_SIZE[size_key]), weight=weight)
+
+
+def card(master, **kw) -> "ctk.CTkFrame":
+    """Card = Surface + 1px Border + radius lg (border instead of a shadow)."""
+    return ctk.CTkFrame(master, corner_radius=RADIUS["lg"], border_width=BORDER_WIDTH, **kw)
+
+# Usage:
+#   load_bundled_fonts()                       # 1. before ctk.CTk()
+#   apply_ctk_theme("light")                   # 2. before any widget
+#   app = ctk.CTk()
+#   ctk.CTkLabel(app, text="ภาพรวมระบบ", font=ctk_font("3xl", "bold", "heading")).pack(anchor="w")
+#   ctk.CTkButton(app, text="เพิ่มรายการ", image=icon("add"), height=CONTROL_HEIGHT["md"],
+#                 font=ctk_font("sm", "bold")).pack()
+#   box = card(app); box.pack(fill="x", padx=SPACE[6])
 `;
 }
 
@@ -1713,16 +2006,24 @@ function generateMD(){
   md+=`1. **Use tokens, never raw values.** Do not hardcode hex colors, font sizes, radii, shadows or spacing in UI code. Reference tokens by their **${N.label}** names shown in the tables (e.g. ${code(N.color('primary'))}, ${code(N.space(4))}, ${code(N.radius('md'))}).\n`;
   const hasComp=(S.comp.selected||[]).length>0, implNo=hasComp?12:11;
   md+=`2. **Set up the theme first.** If the project does not contain the theme code yet, create it from Section ${implNo} before building screens.\n`;
-  md+=`3. **Do not invent new colors or fonts.** If a value is missing, derive it from the closest token (e.g. the Primary scale) and add a \`TODO(design)\` comment instead of an ad-hoc value.\n`;
+  const caps=capsFor();
+  md+=`3. **Do not invent new colors or fonts.** If a value is missing, derive it from the closest token (e.g. the Primary scale) and add a \`TODO(design)\` comment instead of an ad-hoc value.${caps&&P.kind!=='web'?' The platform substitutions in the table below are **already approved**: apply them without `TODO(design)` comments and without asking.':''}\n`;
   md+=`4. **Icons:** use only **${libName}** (${S.icons.style}). Never mix icon sets. Use the names in Section 6.\n`;
   md+=`5. **Fonts:** headings **${T.heading}**, body **${T.body}**${hasThai?`, Thai **${T.thai}**`:''}, monospace **${T.mono}** (Section 2).\n`;
   md+=`6. **Accessibility:** body text must meet WCAG AA (≥ 4.5:1). Every interactive element needs a visible keyboard-focus state (Section 9).\n`;
   md+=`7. **Dark mode:** ${S.darkMode?'supported. Every screen must work in both modes; switch only by swapping the color tokens, never with per-component overrides.':'not part of this theme. Build for light mode only.'}\n`;
   md+=`8. **Project rules** in Section 10 override general habits. When in doubt, follow this file.\n`;
   let ino=9;
-  if(hasComp) md+=`${ino++}. **Components:** build UI only from the components in Section 11. When the user mentions a component (e.g. \`@tabs\`, "ใส่ Breadcrumbs", "Kebab ⋮"), find it in the Section 11 index by ID, name or alias and follow its spec.\n`;
+  if(hasComp) md+=`${ino++}. **Components:** prefer the components selected in Section 11. When the user mentions a component (e.g. \`@tabs\`, "ใส่ Breadcrumbs", "Kebab ⋮"), find it in the Section 11 index by ID, name or alias and follow its spec. If the user explicitly asks for a component that is not selected, build it anyway (no need to ask) and mention that it can be added to the selection in Theme Studio.\n`;
+  if(P.kind==='desktop') md+=`${ino++}. **Sizes are tuned for desktop windows.** Use the type scale and control heights exactly as listed; they are already smaller than the web scale. Do not shrink or enlarge them per screen.\n`;
   if(S.platform==='other') md+=`${ino++}. **Platform mapping:** map these tokens 1:1 to the platform's theme / resource system and keep the token names recognisable.\n`;
   md+='\n';
+  if(caps && P.kind!=='web'){
+    md+=H(3,`Platform capabilities & approved substitutions (${P.label.replace(/^[^—]*— /,'').replace(/ \(.*\)$/,'')})`);
+    md+=`Some tokens cannot be rendered 1:1 on this platform. Use the substitute in the last column; it counts as following this file.\n\n| Feature | Support | Use |\n|---|---|---|\n`;
+    CAP_ROWS.forEach(([k,l])=>{ const [st,how]=caps[k]; md+=`| ${l} | ${CAP_LABEL[st]} | ${how||'As specified'} |\n`; });
+    md+='\n';
+  }
 
   // 1 Colors
   md+=S2('Color tokens');
@@ -1743,21 +2044,25 @@ function generateMD(){
 
   // 2 Typography
   md+=S2('Typography');
-  const chain = f => [f, hasThai?T.thai:null, 'system UI font'].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' → ');
+  const winTag = f => isDesktop() ? (isWinFont(f)?' *(Windows built-in)*':' *(ship .ttf)*') : '';
+  const chain = (f,role) => (P.kind==='desktop' ? [f, ...desktopFallback(role)] : [f, hasThai?T.thai:null, 'system UI font']).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' → ');
   md+=`| Role | Font | ${N.label} | Fallback order |\n|---|---|---|---|\n`;
-  md+=`| Heading | **${T.heading}** | ${code(N.font('heading'))} | ${web?code(fontStack(T.heading,T.thai)):chain(T.heading)} |\n`;
-  md+=`| Body | **${T.body}** | ${code(N.font('body'))} | ${web?code(fontStack(T.body,T.thai)):chain(T.body)} |\n`;
-  if(hasThai) md+=`| Thai | **${T.thai}** | — | used for Thai characters |\n`;
-  md+=`| Monospace | **${T.mono}** | ${code(N.font('mono'))} | ${web?code(fontStack(T.mono,null,'mono')):T.mono+' → Consolas'} |\n\n`;
+  const tkLike = S.platform==='tk' || S.platform==='ctk';
+  md+=`| Heading | **${T.heading}**${winTag(T.heading)} | ${code(N.font('heading'))} | ${web?code(fontStack(T.heading,T.thai)):chain(T.heading,'heading')} |\n`;
+  md+=`| Body | **${T.body}**${winTag(T.body)} | ${code(N.font('body'))} | ${web?code(fontStack(T.body,T.thai)):chain(T.body,'body')} |\n`;
+  if(hasThai) md+=`| Thai | **${T.thai}**${winTag(T.thai)} | ${tkLike?code(N.font('ui')):'—'} | ${tkLike?'Main UI font for all text (Tk has no per-character fallback): '+chain(T.thai,'ui'):'used for Thai characters'} |\n`;
+  md+=`| Monospace | **${T.mono}**${winTag(T.mono)} | ${code(N.font('mono'))} | ${web?code(fontStack(T.mono,null,'mono')):chain(T.mono,'mono')} |\n\n`;
   md+=fontSetupMD(fence);
-  md+=H(3,`Type scale (base ${T.baseSize}px, ratio ${T.ratio})`);
+  const sp=scaleParams(T);
+  md+=H(3,`Type scale (${sp.desk?'desktop, ':''}base ${sp.base}px, ratio ${sp.ratio})`);
+  if(sp.desk) md+=`Desktop scale: sized for application windows (Windows UI text ≈ 12–14px). Web pages built from this theme use base ${T.baseSize}px / ratio ${T.ratio} instead.\n\n`;
   const use={xs:'Badges, fine print, table meta',sm:'Secondary text, labels, buttons, table cells',base:'Body text, inputs',lg:'Lead text, card titles (H6)',xl:'H5 / section titles','2xl':'H3–H4','3xl':'H2 / page title','4xl':'H1 / hero, dashboard KPIs'};
   md+=`| Step | px${web?' | rem':''} | ${N.label} | Use for |\n|---|---${web?'|---':''}|---|---|\n`;
   ts.forEach(s=>md+=`| ${code(s.k)} | ${s.px}${web?' | '+s.rem:''} | ${code(N.text(s.k))} | ${use[s.k]} |\n`);
   md+=`\n- **Weights:** regular ${T.weights.regular} · medium ${T.weights.medium} · semibold ${T.weights.semibold} · bold ${T.weights.bold}. Do not use other weights.\n`;
   md+=`- **Line height:** body ${T.lhBody} · headings ${T.lhHeading}. Thai text must never go below 1.5.\n`;
   md+=`- Headings use the Heading font, bold (H1–H3) or semibold (H4–H6).\n- Numbers in tables / KPIs use tabular (monospaced) digits and are right-aligned.\n`;
-  if(!web) md+=`- All sizes are in **px / device-independent pixels**${S.platform==='tk'?' (Tk: a negative font size means pixels)':''}.\n`;
+  if(!web) md+=`- All sizes are in **px / device-independent pixels**${S.platform==='tk'?' (Tk: a negative font size means pixels; `ui_font()` handles it)':S.platform==='ctk'?' (`CTkFont(size=...)` takes pixels)':''}.\n`;
   md+='\n';
 
   // 3 Spacing
@@ -1770,8 +2075,7 @@ function generateMD(){
   md+=S2('Corner radius');
   const rUse={sm:'Badges (square), checkboxes, small chips',md:'Buttons, inputs, selects, menu items',lg:'Cards, panels, tables',xl:'Dialogs, large sheets'};
   md+=`| Token | Value | ${N.label} | Use for |\n|---|---|---|---|\n`+Object.entries(S.radius).map(([k,r])=>`| ${k} | ${r}px | ${code(N.radius(k))} | ${rUse[k]||''} |`).join('\n')+`\n| full | 9999px | ${code(N.radius('full'))} | Pills, avatars, toggles |\n\n`;
-  if(S.platform==='tk') md+=`> ttk widgets cannot round corners; use CustomTkinter (\`corner_radius\`) where rounded corners matter.\n\n`;
-  if(S.platform==='winforms') md+=`> Standard WinForms controls are square; apply radius only in custom-painted controls (GraphicsPath) and keep the rest consistently square.\n\n`;
+  if(caps && !capOk('radius')) md+=`> **On this platform:** ${caps.radius[1]}. Keep the radius tokens in code (other platforms and custom-painted widgets use them) but do not try to fake rounded corners.${S.platform==='tk'?' Need rounded widgets? Switch the platform to CustomTkinter in Theme Studio.':''}\n\n`;
 
   // 5 Elevation
   md+=S2('Elevation & borders');
@@ -1780,6 +2084,8 @@ function generateMD(){
   const shUse={sm:'Cards, inputs',md:'Dropdowns, popovers, sticky headers',lg:'Dialogs, floating panels',xl:'Toasts, command palettes'};
   ['sm','md','lg','xl'].forEach(k=>md+=`| ${k} | ${web?code(sh[k]):(sn[k]?`${sn[k][0]}px / ${sn[k][1]}px / ${sn[k][2]}`:'none')} | ${code(N.shadow(k))} | ${shUse[k]} |\n`);
   md+='\n'; if(S.darkMode) md+=`In dark mode, rely on Surface / Surface Alt contrast and borders more than shadows.\n\n`;
+  if(caps && !capOk('shadow')) md+=`> **On this platform:** ${caps.shadow[1]}. Wherever a component spec says "shadow sm/md/lg/xl", use this substitute.\n\n`;
+  else if(caps && caps.shadow[0]==='partial') md+=`> **On this platform:** ${caps.shadow[1]}.\n\n`;
 
   // 6 Icons
   md+=S2('Iconography');
@@ -1789,8 +2095,10 @@ function generateMD(){
   md+=iconSetupMD(lib, fence);
   if(S.export.iconMap && lib.names.length){
     md+=H(3,'Standard icon mapping');
-    md+=`Always use these icons for these actions so every screen stays consistent:\n\n| Action | ${libName} name |\n|---|---|\n`;
-    ICON_ACTIONS.forEach((a,i)=>md+=`| ${a} | ${code(lib.names[i])} |\n`);
+    const pk=needsIconPack();
+    md+=`Always use these icons for these actions so every screen stays consistent:\n\n| Action | ${libName} name |${pk?' Icon pack file | Windows glyph |':''}\n|---|---|${pk?'---|---|':''}\n`;
+    ICON_ACTIONS.forEach((a,i)=>md+=`| ${a} | ${code(lib.names[i])} |${pk?` ${code(ICON_FILE[i])} | ${code('\\u'+WIN_GLYPH[i])} |`:''}\n`);
+    if(pk) md+=`\n*Icon pack file:* \`assets/icons/png/{light|dark}/${'{file}'}_${S.icons.size}.png\`. *Windows glyph:* fallback only, font "Segoe Fluent Icons" (Win 11) / "Segoe MDL2 Assets" (Win 10).\n`;
     md+='\n';
   }
 
@@ -1839,6 +2147,7 @@ function generateMD(){
   if(F2.winforms) md+=sub3('WinForms — `Theme.cs`')+fence('csharp',genWinForms());
   if(F2.qt) md+=sub3('PyQt / PySide — `theme.py`')+fence('python',genQt());
   if(F2.tk) md+=sub3('Tkinter — `theme.py`')+fence('python',genTk());
+  if(F2.ctk) md+=sub3('CustomTkinter — `theme.py`')+fence('python',genCtk());
   if(F2.flutter) md+=sub3('Flutter — `lib/theme/app_theme.dart`')+fence('dart',genFlutter());
   if(F2.json) md+=sub3('Design tokens (JSON)')+`Platform-neutral copy of all values, for code generation or other tools.\n\n`+fence('json',genTokens());
 
@@ -1857,7 +2166,7 @@ const DEFAULT_COMPONENT_MD = "# 📚 คลังคำศัพท์ UX/UI & �
    ===================================================================== */
 const EXTRA_CAT = 'Data & Forms (ข้อมูลและฟอร์ม)';
 const PLAT_KEYS = ['web','wpf','winforms','qt','tk','flutter'];
-const PLAT_LABEL = {web:'Web',wpf:'WPF',winforms:'WinForms',qt:'PyQt / PySide',tk:'Tkinter',flutter:'Flutter'};
+const PLAT_LABEL = {web:'Web',wpf:'WPF',winforms:'WinForms',qt:'PyQt / PySide',tk:'Tkinter / CustomTkinter',flutter:'Flutter'};
 const P6 = (web,wpf,winforms,qt,tk,flutter) => ({web,wpf,winforms,qt,tk,flutter});
 
 const BUILTIN = [
@@ -2177,13 +2486,14 @@ function renderCompGrid(){
   const C=S.colors[UI.mode], vars=cssVarsFor(UI.mode), L=getLibrary(), sel=new Set(S.comp.selected), vis=compVisible();
   vars['--ring-primary']=rgba(C.primary,.25); vars['--hover-primary']=hoverOf(UI.mode);
   Object.entries(vars).forEach(([k,v])=>box.style.setProperty(k,String(v)));
-  const pk=(PLATFORMS[S.platform]||{}).kind==='web'?'web':(PLAT_KEYS.includes(S.platform)?S.platform:null);
+  const pk=platKey();
   const md2html=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
   const card=it=>`<div class="cx-card ${sel.has(it.id)?'sel':''} ${it.b&&it.b.id==='kanban-board'?'wide':''}" data-cid="${it.id}">
     <label class="cx-head"><input type="checkbox" data-sel="${it.id}" ${sel.has(it.id)?'checked':''}><div style="min-width:0"><div class="cx-name">${esc(it.name)}</div><div class="cx-meta"><code>@${it.id}</code> · ${esc(shortCat(it.cat))}${it.source==='builtin'?' · <span title="Added by Theme Studio (not in your .md)">+ extra</span>':''}</div></div></label>
     <div class="cx-demo">${demoHTML(it.b?it.b.id:'', C)}</div>
     <div class="cx-info">${it.meaning?`<p><b>ความหมาย</b> ${md2html(it.meaning)}</p>`:''}${it.usage?`<p><b>การใช้งาน</b> ${md2html(it.usage)}</p>`:''}${it.notes.map(x=>`<p>${md2html(x)}</p>`).join('')}
       ${it.b&&pk?`<p><b>${PLAT_LABEL[pk]}</b> ${md2html(it.b.plat[pk])}</p>`:''}
+      ${compPlatNote(it,pk)?`<p style="color:var(--color-warning)">⚠️ ${md2html(compPlatNote(it,pk))}</p>`:''}
       ${it.aliases.length?`<div class="cx-alias">${it.aliases.map(a=>`<code>${esc(a)}</code>`).join('')}</div>`:''}</div></div>`;
   const groups=L.cats.map(c=>[c,vis.filter(i=>i.cat===c)]).filter(g=>g[1].length);
   box.innerHTML = groups.length ? groups.map(([c,list])=>`<h3 class="cx-gh">${esc(c)} <span>${list.filter(i=>sel.has(i.id)).length}/${list.length}</span></h3><div class="cx-grid">${list.map(card).join('')}</div>`).join('')
@@ -2260,31 +2570,63 @@ function bindComponentView(){
 }
 
 /* ---------- DESIGN.md section ---------- */
+/* Platform key used for component equivalents (CustomTkinter shares the Tkinter column) */
+const platKey = (p=S.platform) => (PLATFORMS[p]||{}).kind==='web' ? 'web' : p==='ctk' ? 'tk' : (PLAT_KEYS.includes(p) ? p : null);
+/* Extra packages a component needs, and patterns that fit badly on a platform */
+const COMP_NEEDS = {
+  'date-picker':{tk:'`pip install tkcalendar` → `DateEntry` / `Calendar`'},
+  'carousel':{tk:'`pip install pillow` to scale images'},
+  'avatar':{tk:'`pip install pillow` for circular photos (initials need nothing)'},
+  'kanban-board':{web:'SortableJS / dnd-kit for drag-and-drop (optional)'},
+};
+const COMP_DESKTOP_FIT = {
+  'bottom-sheet':'Mobile pattern. On desktop use a Modal or Popover instead',
+  'fab':'Mobile pattern. On desktop put the main action in the toolbar as a Primary button',
+  'radial-menu':'Hard to build and unusual on desktop. Prefer a context (right-click) menu',
+  'mega-menu':'Website pattern. Desktop apps use a menu bar or sidebar',
+  'carousel':'Rare in desktop tools. Prefer a grid or list',
+  'skeleton':'Optional on desktop: a short "Loading…" label or progress bar is enough',
+};
+function compPlatNote(i, pk){
+  const id=i.b&&i.b.id; if(!id) return '';
+  const n=[]; const need=COMP_NEEDS[id]&&COMP_NEEDS[id][pk]; if(need) n.push('Needs '+need);
+  if(isDesktop() && COMP_DESKTOP_FIT[id]) n.push(COMP_DESKTOP_FIT[id]);
+  return n.join('. ');
+}
+function compSpecLines(i, pk){
+  let o='';
+  if(i.meaning) o+=`- **What it is:** ${i.meaning}\n`;
+  if(i.usage) o+=`- **Use for:** ${i.usage}\n`;
+  i.notes.forEach(n=>o+=`- ${n}\n`);
+  if(i.b){ o+=`- **Spec:** ${i.b.spec}\n`;
+    if(pk) o+=`- **${PLAT_LABEL[pk]}:** ${i.b.plat[pk]}\n`; else o+=`- **Platforms:** ${PLAT_KEYS.map(k=>`${PLAT_LABEL[k]}: ${i.b.plat[k]}`).join(' · ')}\n`;
+    const note=compPlatNote(i,pk); if(note) o+=`- **On this platform:** ${note}\n`;
+    if(!capOk('shadow') && /shadow/.test(i.b.spec)) o+=`- **Shadow →** ${capsFor().shadow[1]}\n`;
+    if(i.b.avoid) o+=`- **Avoid when:** ${i.b.avoid}\n`; }
+  else o+=`- **Spec:** follow the Component baseline (Section 9) and the design tokens; no extra spec defined yet.\n`;
+  return o;
+}
 function componentInventoryMD(secNo, fence){
   const L=getLibrary(), sel=new Set(S.comp.selected), used=L.items.filter(i=>sel.has(i.id)), unused=L.items.filter(i=>!sel.has(i.id));
   if(!used.length) return '';
-  const P=PLATFORMS[S.platform]||PLATFORMS.other, pk=P.kind==='web'?'web':(PLAT_KEYS.includes(S.platform)?S.platform:null);
+  const pk=platKey();
   const cell=s=>String(s||'').replace(/\|/g,'\\|').replace(/\n/g,' ');
   let o=`## ${secNo}. Component inventory\n\n`;
   const ts=compTypeState(); if(ts) o+=`**Project type:** ${ts} · `;
-  o+=`**${used.length} components in use** (of ${L.items.length} in the library)\n\n`;
-  o+=`**For AI assistants:** when the user mentions a component — by ID (e.g. \`@${used[0].id}\`), English name, Thai name or any alias below — look it up here and build it with the given spec, design tokens and ${pk?PLAT_LABEL[pk]:'platform'} equivalent. Use **only** components listed in ${secNo}.1. If a request needs a component from ${secNo}.3 or one that is not listed, ask before adding it.\n\n`;
+  o+=`**${used.length} components selected** (of ${L.items.length} in the library)\n\n`;
+  o+=`**For AI assistants:** when the user mentions a component — by ID (e.g. \`@${used[0].id}\`), English name, Thai name or any alias below — look it up here and build it with the given spec, design tokens and ${pk?PLAT_LABEL[pk]:'platform'} equivalent. When you choose components yourself, prefer the ones in ${secNo}.1. **If the user explicitly asks for a component that is not selected, build it** (follow its spec in ${secNo}.3 when listed) and mention once that it can be added to the selection in Theme Studio. Do not refuse or block on it.\n\n`;
   o+=`### ${secNo}.1 Index\n\n| ID | Component | Also called | Category |\n|---|---|---|---|\n`;
   used.forEach(i=>o+=`| \`@${i.id}\` | ${cell(i.name)} | ${cell(i.aliases.join(', '))} | ${cell(shortCat(i.cat))} |\n`);
   o+=`\n### ${secNo}.2 Specs\n\n`;
   used.forEach(i=>{
     o+=`#### \`@${i.id}\` ${i.name}\n\n`;
-    if(i.meaning) o+=`- **What it is:** ${i.meaning}\n`;
-    if(i.usage) o+=`- **Use for:** ${i.usage}\n`;
-    i.notes.forEach(n=>o+=`- ${n}\n`);
-    if(i.b){ o+=`- **Spec:** ${i.b.spec}\n`;
-      if(pk) o+=`- **${PLAT_LABEL[pk]}:** ${i.b.plat[pk]}\n`; else o+=`- **Platforms:** ${PLAT_KEYS.map(k=>`${PLAT_LABEL[k]}: ${i.b.plat[k]}`).join(' · ')}\n`;
-      if(i.b.avoid) o+=`- **Avoid when:** ${i.b.avoid}\n`; }
-    else o+=`- **Spec:** follow the Component baseline (Section 9) and the design tokens; no extra spec defined yet.\n`;
+    o+=compSpecLines(i, pk);
     o+='\n';
   });
   if(unused.length && S.comp.includeUnused!==false){
-    o+=`### ${secNo}.3 Not used in this project\n\nDo not introduce these without asking first: ${unused.map(i=>`\`@${i.id}\` (${i.name})`).join(', ')}.\n\n`;
+    o+=`### ${secNo}.3 Not selected (available on request)\n\nThese are not part of the planned UI, so do not add them on your own initiative. **If the user asks for one, build it** with the spec below.\n\n`;
+    unused.forEach(i=>{ o+=`- \`@${i.id}\` **${i.name}**${i.b?`: ${i.b.spec}`:''}${pk&&i.b?` · *${PLAT_LABEL[pk]}:* ${i.b.plat[pk]}`:''}${compPlatNote(i,pk)?` · ⚠️ ${compPlatNote(i,pk)}`:''}\n`; });
+    o+='\n';
   }
   if(L.concepts.length){
     o+=`### ${secNo}.4 UX principles\n\n`;

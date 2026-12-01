@@ -11,15 +11,16 @@
 
 ## โหมด Basic / Advanced (ปุ่มมุมซ้ายบน)
 
-- **Basic** (ค่าเริ่มต้น): หน้าเดียว 8 ขั้นตอน ไม่ต้องตั้งค่าละเอียด
+- **Basic** (ค่าเริ่มต้น): หน้าเดียว 9 ขั้นตอน ไม่ต้องตั้งค่าละเอียด
   1. เลือก Platform
   2. เลือก Style สำเร็จรูป (ข้ามได้)
   3. เลือกสีแบรนด์ **สีเดียว** แล้วระบบสร้างสีพื้นหลัง ตัวอักษร เส้นขอบ และ Dark mode ให้อัตโนมัติ
   4. เลือกคู่ฟอนต์ (ทุกคู่รองรับไทย + อังกฤษ)
   5. มุมโค้ง / ความหนาแน่น / เงา
-  6. ชุดไอคอน (เห็นไอคอนจริงทันที)
-  7. Dark mode
-  8. ตั้งชื่อ แล้วกด Download
+  6. ชุดไอคอน (เห็นไอคอนจริงทันที และดาวน์โหลด Icon pack ได้)
+  7. Components (เลือกตามประเภทงาน)
+  8. Dark mode
+  9. ตั้งชื่อ แล้วกด Download
 - **Advanced**: ปรับได้ทุกค่า เช่น สีทีละตัว, type scale, spacing, กฎ, export format ค่าที่เลือกใน Basic จะติดมาด้วย
 
 ## ขยายพื้นที่ Preview เต็มจอ
@@ -84,11 +85,27 @@
 | WPF | `Brush.Primary` | `Colors.Light/Dark.xaml`, `Tokens.xaml`, `Controls.xaml`, โค้ดสลับธีม |
 | WinForms | `Theme.Colors.Primary` | `Theme.cs` (Palette + `Theme.Apply(this)`) |
 | PyQt / PySide | `c["primary"]` | `theme.py` (tokens + QSS + `apply_theme`) |
-| Tkinter / CustomTkinter | `c["primary"]` | `theme.py` (tokens + ttk style) |
+| Tkinter / ttk | `c["primary"]` | `theme.py` (tokens + ttk style + โหลดฟอนต์ + `icon()`) |
+| CustomTkinter | `c["primary"]` | `theme.py` (tokens + `apply_ctk_theme()` + โหลดฟอนต์ + `icon()`) |
 | Flutter | `AppColors.of(context).primary` | `app_theme.dart` (ThemeExtension + ThemeData) |
 | Other | `color.light.primary` | tokens JSON |
 
 นอกจากชื่อ token และโค้ดแล้ว วิธีติดตั้งฟอนต์และไอคอนใน .md ก็เปลี่ยนตาม Platform ด้วย (เช่น WPF ใช้ MahApps IconPacks, PyQt ใช้ qtawesome, Flutter ใช้ package จาก pub.dev) ดูตัวอย่างของแต่ละ Platform ได้ในโฟลเดอร์ `examples/`
+
+### Platform เดสก์ท็อป (WPF, WinForms, PyQt, Tkinter, CustomTkinter)
+- **บอกข้อจำกัดของ Platform ไว้ล่วงหน้า:** `DESIGN.md` มีตาราง "Platform capabilities & approved substitutions" บอกว่าอะไรทำไม่ได้และให้ใช้อะไรแทน เช่น Tkinter ทำมุมโค้งและเงาไม่ได้ ให้ใช้กรอบ 1px แทน AI จึงทำตามได้เลยโดยไม่ต้องใส่ TODO
+- **Preview ตรงกับของจริง:** ถ้า Platform ทำมุมโค้งหรือเงาไม่ได้ Preview จะแสดงแบบมุมเหลี่ยมและไม่มีเงาให้เห็น
+- **ขนาดตัวอักษรแยกของเดสก์ท็อป:** ตัวปกติ 14px หัวข้อหน้า 24px (เว็บคือ 16px และ 39px) ปรับได้ใน Advanced → Typography → Scale — desktop apps
+- **ฟอนต์:**
+  - มีคู่ฟอนต์หมวด "Desktop (Windows built-in)" ที่ไม่ต้องแนบไฟล์ฟอนต์
+  - ถ้าใช้ฟอนต์จาก Google ให้วางไฟล์ .ttf ใน `assets/fonts/` แล้ว `theme.py` ของ Tkinter จะโหลดให้เองโดยไม่ต้องติดตั้งลง Windows
+  - ถ้าไม่มีไฟล์ ระบบจะใช้ Leelawadee UI แทนอัตโนมัติ
+- **ไอคอน:** Tkinter และ WinForms วาด SVG ไม่ได้ ให้กด **⬇ Icon pack (.zip)** (Basic ขั้นที่ 6 หรือ Advanced → Icons)
+  - ได้ไฟล์ PNG สีตามโหมด Light/Dark ขนาดปกติและ 2 เท่า พร้อมไฟล์ SVG
+  - แตกไฟล์ไว้ที่ `assets/icons/`
+- **Component:**
+  - ตัวที่ไม่ได้เลือกจะอยู่ในหัวข้อ "Not selected (available on request)" AI จะไม่ใส่เอง แต่ถ้าคุณขอ AI จะทำให้ทันที
+  - ตัวที่ไม่เหมาะกับเดสก์ท็อปหรือต้องลง library เพิ่ม (เช่น Date picker บน Tkinter ต้องใช้ `tkcalendar`) จะมีคำเตือนบอก
 
 ค่าที่ตั้งไว้จะถูกจำในเบราว์เซอร์อัตโนมัติ และกด **Save config (.json)** เก็บเป็นไฟล์ได้ด้วย
 
