@@ -76,6 +76,18 @@ select.btn{padding-right:8px}
 .shape-demo{display:flex;align-items:center;gap:6px}
 .shape-demo i{display:block;width:22px;height:16px;border:2px solid currentColor}
 .bigdl{width:100%;height:42px;justify-content:center;font-weight:600;margin-top:10px}
+/* ---------- Logo drop zones ---------- */
+.logogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.logozone{position:relative;border:1.5px dashed var(--app-border);border-radius:10px;min-height:108px;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;text-align:center;font-size:11.5px;color:var(--app-muted);transition:border-color .15s,background .15s;outline:none}
+.logozone:hover,.logozone:focus-visible{border-color:var(--app-accent)}
+.logozone.drag{border-color:var(--app-accent);border-style:solid;background:color-mix(in srgb,var(--app-accent) 10%,transparent)}
+.logozone.has{border-style:solid}
+.logozone b{color:var(--app-text);font-size:12px}
+.logozone img{max-width:100%;max-height:56px;object-fit:contain;display:block}
+.logozone .lz-x{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:6px;border:1px solid var(--app-border);background:var(--app-panel);color:var(--app-muted);cursor:pointer;font-size:13px;line-height:1;padding:0}
+.logozone .lz-x:hover{color:#dc2626;border-color:#dc2626}
+.logozone kbd{font:inherit;font-size:10.5px;border:1px solid var(--app-border);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--app-panel)}
+.logoacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .hidden{display:none!important}
 /* ---------- Component gallery ---------- */
 .cx-bar{background:var(--app-panel);border:1px solid var(--app-border);border-radius:12px;padding:10px 12px;margin-bottom:14px;position:sticky;top:-20px;z-index:5}
@@ -290,6 +302,7 @@ pre.md{margin:0;background:var(--app-code);color:var(--app-code-fg);padding:20px
 #pv code{font-family:var(--font-mono);font-size:.9em;background:var(--color-surface-alt);padding:.1em .35em;border-radius:var(--radius-sm)}
 #pv .nav{display:flex;align-items:center;gap:var(--space-4);padding:0 var(--space-6);height:56px;background:var(--color-surface);border-bottom:var(--border-width) solid var(--color-border)}
 #pv .nav .logo{font-family:var(--font-heading);font-weight:var(--fw-bold);display:flex;gap:var(--space-2);align-items:center;margin-right:auto}
+#pv .nav .logo img{height:28px;width:auto;max-width:180px;object-fit:contain;display:block}
 #pv .nav .logo i{width:24px;height:24px;border-radius:var(--radius-md);background:var(--color-primary);display:inline-block}
 #pv .nav a{color:var(--color-text-muted);text-decoration:none;font-size:var(--text-sm);font-weight:var(--fw-medium)}
 #pv .nav a.on{color:var(--color-primary)}
@@ -493,6 +506,7 @@ const BASE = {
   rules:DEFAULT_RULES,
   comp:{selected:[],type:'',sourceMd:null,includeUnused:true},
   basic:{brand:'#2563eb',tone:'cool',preset:'Corporate Blue (default)'},
+  logo:{light:'',dark:'',mark:'',name:'',ratio:1},
   export:{fileName:'DESIGN.md',formats:{css:false,tw4:true,tw3:false,wpf:false,winforms:false,qt:false,tk:false,ctk:false,flutter:false,json:true},iconMap:true,embedConfig:true},
 };
 
@@ -589,6 +603,8 @@ const TABS = {
     ${F.text('meta.version','Version')}
     ${F.text('meta.author','Owner / Team')}
     ${F.text('meta.description','Description')}
+    <h3>Logo</h3>
+    ${logoBox()}
     <h3>Target platform</h3>
     ${F.sel('platform','Platform',Object.entries(PLATFORMS).map(([k,v])=>[k,v.label]))}
     ${F.text('meta.platformNote','Platform notes','e.g. .NET 8 + MVVM, Python 3.12')}
@@ -739,7 +755,7 @@ function buildPalette(brand, tone){
 }
 function applyBrand(){ const p=buildPalette(S.basic.brand, S.basic.tone); S.colors.light=p.light; S.colors.dark=p.dark; }
 function applyPresetByName(name){
-  const keep={meta:S.meta,rules:S.rules,export:S.export,platform:S.platform};
+  const keep={meta:S.meta,rules:S.rules,export:S.export,platform:S.platform,logo:S.logo};
   S=deepMerge(clone(BASE),clone(PRESETS[name])); Object.assign(S,keep);
   S.basic={brand:S.colors.light.primary, tone:null, preset:name};
 }
@@ -756,8 +772,10 @@ function renderBasic(){
   ${sec(1,'Where will you use this theme?','Pick the type of project. The exported file will contain ready-to-use code for it.',
     `<select class="inp" data-path="platform">${Object.entries(PLATFORMS).map(([k,v])=>`<option value="${k}" ${S.platform===k?'selected':''}>${esc(v.label)}</option>`).join('')}</select>`)}
   ${sec(2,'Start from a style','Optional: a ready-made look. You can change everything below.',`<div class="cards">${presetCards}</div>`)}
-  ${sec(3,'Brand color','One color is enough: all other colors (backgrounds, text, borders, dark mode) are generated automatically.',
-    `<div class="colorrow"><input type="color" data-basic="brand" value="${(B.brand||S.colors.light.primary).slice(0,7)}"><input class="inp" data-basic="brand" data-hex value="${B.brand||S.colors.light.primary}"></div>
+  ${sec(3,'Logo & brand color','Add your logo (optional), then pick one color: all other colors (backgrounds, text, borders, dark mode) are generated automatically.',
+    `${logoBox()}
+     <div class="blabel">Brand color</div>
+     <div class="colorrow"><input type="color" data-basic="brand" value="${(B.brand||S.colors.light.primary).slice(0,7)}"><input class="inp" data-basic="brand" data-hex value="${B.brand||S.colors.light.primary}"></div>
      <div class="swatches-b">${BRAND_SWATCHES.map(h=>`<button class="swb ${String(B.brand).toLowerCase()===h?'on':''}" style="background:${h}" data-act="brand" data-v="${h}" title="${h}"></button>`).join('')}</div>
      <div class="blabel">Background & gray tone</div>
      <div class="chips">${Object.entries(TONES).map(([k,t])=>`<button class="chip ${B.tone===k?'on':''}" data-act="tone" data-v="${k}">${t.label}</button>`).join('')}</div>`)}
@@ -987,7 +1005,7 @@ function renderPreview(){
   const lib=ICON_LIBS[S.icons.library];
   $('#previewWrap').innerHTML = `
   <div id="pv">
-    <div class="nav"><div class="logo"><i></i>${esc(S.meta.name)}</div>
+    <div class="nav"><div class="logo">${hasLogo()?`<img src="${UI.mode==='dark'&&S.logo.dark?S.logo.dark:S.logo.light}" alt="${esc(S.meta.name)}">`:`<i></i>${esc(S.meta.name)}`}</div>
       <a class="on" href="#">Dashboard</a><a href="#">Reports</a><a href="#">Settings</a>
       <span style="display:flex;gap:12px;color:var(--color-text-muted)">${ico('search')}${ico('bell')}${ico('user')}</span></div>
     <div class="body">
@@ -1269,6 +1287,175 @@ async function exportIconPack(){
   download(`icons-${S.icons.library}-${S.icons.style}.zip`, makeZip(files));
   toast(miss.length?`Icon pack downloaded (${miss.length} missing: ${miss.join(', ')})`:`Icon pack downloaded: ${files.length-1} files`);
 }
+/* =====================================================================
+   LOGO — upload / drag & drop / Ctrl+V, preview, export (files + app.ico), DESIGN.md section
+   Stored as data URLs in S.logo (localStorage + Save config). NOT embedded in DESIGN.md (too big for the AI).
+   ===================================================================== */
+const LOGO_SLOTS = {
+  light:{label:'Logo', sub:'Light backgrounds'},
+  dark:{label:'Dark mode version', sub:'Optional — dark backgrounds'},
+  mark:{label:'App icon (square)', sub:'Optional — favicon, window & taskbar'},
+};
+const logoDir = () => (PLATFORMS[S.platform]||{}).kind==='web' ? 'public/brand' : 'assets/brand';
+const isSvgUrl = u => /^data:image\/svg\+xml/.test(u||'');
+const logoExt = u => isSvgUrl(u) ? 'svg' : 'png';
+const hasLogo = () => !!(S.logo && S.logo.light);
+function logoBox(){
+  const L=S.logo, slots=Object.entries(LOGO_SLOTS).filter(([k])=>k!=='dark'||S.darkMode);
+  const zone=([k,s])=>{ const src=L[k], bg=k==='dark'?S.colors.dark.surface:k==='light'?S.colors.light.surface:'';
+    return `<div class="logozone ${src?'has':''}" tabindex="0" role="button" data-logo-slot="${k}" title="Click to upload, drop an image, or focus and press Ctrl+V" style="${bg?`background:${bg};`:''}${k==='dark'?'color:#9aa4b2;':''}">
+      ${src?`<img src="${src}" alt="${esc(s.label)}"><button class="lz-x" data-logo-remove="${k}" title="Remove">✕</button>`:`<b style="${k==='dark'?'color:#e6e9ee':''}">${s.label}</b>`}
+      <span>${src?esc(s.label):`${esc(s.sub)}<br>Click, drop, or <kbd>Ctrl</kbd>+<kbd>V</kbd>`}</span></div>`; };
+  return `<div class="logogrid">${slots.map(zone).join('')}</div>
+    ${hasLogo()?`<div class="logoacts"><button class="btn sm" data-logo-act="color" title="Set the brand color from the main color in the logo">🎨 Use logo color as brand</button><button class="btn sm" data-logo-act="pack">⬇ Logo files (.zip)</button></div>
+    <p class="hint" style="margin-top:8px">Unzip into <code>${logoDir()}/</code>. DESIGN.md tells the AI where the logo goes and how to load it on ${esc((PLATFORMS[S.platform]||{}).label||'this platform')}. The image itself is not stored inside DESIGN.md: keep the zip (or <b>Save config</b>) to re-import it.</p>`
+    :`<p class="hint" style="margin-top:8px">PNG, JPG, WebP or SVG. Tip: copy the logo image anywhere (browser, Figma, Paint) and press <kbd>Ctrl</kbd>+<kbd>V</kbd> on this page.</p>`}`;
+}
+const loadImg = src => new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>rej(new Error('This file is not an image the browser can read')); i.src=src; });
+/* Give an SVG an explicit width/height (from its viewBox) so <img> and canvas know its size */
+function svgWithSize(t){
+  t=t.trim().replace(/^<\?xml[^>]*>\s*/,'');
+  const m=t.match(/<svg\b[^>]*>/i); if(!m) throw new Error('Not a valid SVG');
+  const tag=m[0], has=a=>new RegExp(`\\s${a}\\s*=\\s*["'][\\d.]+(px)?["']`,'i').test(tag);
+  if(has('width')&&has('height')) return t;
+  const vb=tag.match(/viewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i);
+  const [w,h]=vb?[+vb[1],+vb[2]]:[256,256];
+  const nt=tag.replace(/\s(width|height)\s*=\s*["'][^"']*["']/gi,'').replace(/<svg\b/i,`<svg width="${w}" height="${h}"`);
+  return t.replace(tag,nt);
+}
+function fitCanvas(img, W, H, pad=0, bg=''){
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
+  if(bg){ g.fillStyle=bg; g.fillRect(0,0,W,H); }
+  const iw=img.naturalWidth||W, ih=img.naturalHeight||H, s=Math.min((W-2*pad)/iw,(H-2*pad)/ih), dw=iw*s, dh=ih*s;
+  g.imageSmoothingQuality='high'; g.drawImage(img,(W-dw)/2,(H-dh)/2,dw,dh); return cv;
+}
+const canvasPng = cv => new Promise((res,rej)=>cv.toBlob(b=>b?b.arrayBuffer().then(a=>res(new Uint8Array(a))):rej(new Error('PNG encode failed')),'image/png'));
+/* Read a File/Blob or SVG text into S.logo[slot] */
+async function setLogo(src, slot='light', name=''){
+  let url;
+  if(typeof src==='string') url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgWithSize(src));
+  else {
+    if(src.size>15e6) throw new Error('File is larger than 15 MB');
+    if(src.type==='image/svg+xml' || /\.svg$/i.test(src.name||'')){
+      const t=await src.text(); if(t.length>1.5e6) throw new Error('SVG is larger than 1.5 MB');
+      url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgWithSize(t));
+    } else {
+      if(src.type && !/^image\//.test(src.type)) throw new Error('Please use an image file (PNG, JPG, WebP or SVG)');
+      const raw=await new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=()=>rej(r.error); r.readAsDataURL(src); });
+      const img=await loadImg(raw), mx=Math.max(img.naturalWidth,img.naturalHeight), s=Math.min(1,512/mx);
+      url=fitCanvas(img, Math.max(1,Math.round(img.naturalWidth*s)), Math.max(1,Math.round(img.naturalHeight*s))).toDataURL('image/png');
+    }
+  }
+  const img=await loadImg(url);
+  const prev=clone(S.logo);
+  S.logo[slot]=url;
+  if(slot==='light'){ S.logo.ratio=+((img.naturalWidth||1)/(img.naturalHeight||1)).toFixed(3); S.logo.name=name||(src&&src.name)||'pasted'; }
+  try{ localStorage.setItem('themeStudio.v1', JSON.stringify(S)); }
+  catch(e){ S.logo=prev; throw new Error('Image is too large to keep in the browser. Try a smaller file or an SVG.'); }
+  renderForm(); update(); toast(`${LOGO_SLOTS[slot].label} added`);
+}
+function logoSlotFor(target){
+  const z=target && target.closest && target.closest('[data-logo-slot]');
+  if(z) return z.dataset.logoSlot;
+  return !S.logo.light ? 'light' : (S.darkMode && !S.logo.dark && UI.mode==='dark') ? 'dark' : 'light';
+}
+const logoFail = e => toast('Logo: '+e.message);
+/* Most common saturated color in the logo -> brand color */
+async function logoBrandColor(){
+  const img=await loadImg(S.logo.mark||S.logo.light), cv=fitCanvas(img,64,64), d=cv.getContext('2d').getImageData(0,0,64,64).data, B=new Map();
+  for(let i=0;i<d.length;i+=4){ const [r,g,b,a]=[d[i],d[i+1],d[i+2],d[i+3]]; if(a<200) continue;
+    const mx=Math.max(r,g,b)/255, mn=Math.min(r,g,b)/255, l=(mx+mn)/2, s=mx===mn?0:(l>.5?(mx-mn)/(2-mx-mn):(mx-mn)/(mx+mn));
+    if(s<.3||l<.15||l>.82) continue;
+    const k=(r>>5)<<6|(g>>5)<<3|(b>>5), o=B.get(k)||{n:0,r:0,g:0,b:0}; o.n++; o.r+=r; o.g+=g; o.b+=b; B.set(k,o); }
+  if(!B.size){ toast('No clear color found in the logo (it looks black, white or gray)'); return; }
+  const o=[...B.values()].sort((a,b)=>b.n-a.n)[0], hex='#'+[o.r,o.g,o.b].map(v=>Math.round(v/o.n).toString(16).padStart(2,'0')).join('');
+  S.basic.brand=hex; S.basic.preset=null; if(!S.basic.tone) S.basic.tone='cool'; applyBrand(); renderForm(); update(); toast('Brand color '+hex+' (from logo)');
+}
+/* Windows .ico that holds PNG images (supported since Vista; works for favicons too) */
+function makeIco(imgs){ // [{size, data:Uint8Array}]
+  const head=6+16*imgs.length, total=head+imgs.reduce((a,p)=>a+p.data.length,0), out=new Uint8Array(total), dv=new DataView(out.buffer);
+  dv.setUint16(2,1,true); dv.setUint16(4,imgs.length,true); let off=head;
+  imgs.forEach((p,i)=>{ const o=6+16*i; out[o]=p.size>=256?0:p.size; out[o+1]=p.size>=256?0:p.size; dv.setUint16(o+4,1,true); dv.setUint16(o+6,32,true); dv.setUint32(o+8,p.data.length,true); dv.setUint32(o+12,off,true); out.set(p.data,off); off+=p.data.length; });
+  return out;
+}
+const dataUrlBytes = u => isSvgUrl(u) ? new TextEncoder().encode(decodeURIComponent(u.slice(u.indexOf(',')+1))) : Uint8Array.from(atob(u.slice(u.indexOf(',')+1)),c=>c.charCodeAt(0));
+const ICO_SIZES=[16,24,32,48,64,128,256], LOGO_H=[32,64];
+async function exportLogoPack(){
+  if(!hasLogo()){ toast('Add a logo first'); return; }
+  toast('Building logo files…');
+  const L=S.logo, files=[], enc=new TextEncoder();
+  try{
+    const job=(name,cv)=>canvasPng(cv).then(data=>({name,data})), jobs=[];   // encode all PNGs in parallel
+    for(const k of ['light','dark']){ if(!L[k]) continue; const base=k==='light'?'logo':'logo-dark', img=await loadImg(L[k]);
+      files.push({name:`${base}.${logoExt(L[k])}`, data:dataUrlBytes(L[k])});
+      for(const h of LOGO_H) jobs.push(job(`${base}_h${h}.png`, fitCanvas(img,Math.max(1,Math.round(h*(img.naturalWidth/img.naturalHeight))),h))); }
+    const mark=await loadImg(L.mark||L.light);
+    for(const n of ICO_SIZES) jobs.push(job(`icon_${n}.png`, fitCanvas(mark,n,n,n>=48?Math.round(n*.06):0)));
+    jobs.push(job('icon_180.png', fitCanvas(mark,180,180,16,S.colors.light.surface)));
+    const out=await Promise.all(jobs); files.push(...out);
+    files.push({name:'app.ico', data:makeIco(ICO_SIZES.map(n=>({size:n, data:out.find(f=>f.name===`icon_${n}.png`).data})))});
+  }catch(e){ toast('Logo export failed: '+e.message); return; }
+  const r=L.ratio||1, list=files.map(f=>f.name);
+  files.push({name:'README.txt', data:enc.encode(`Logo files for "${S.meta.name}" (generated by Theme Studio)\r\nUnzip into ${logoDir()}/ of your project. DESIGN.md (Section 6 → Logo) explains where each file is used.\r\n\r\n`+
+    `logo.${logoExt(L.light)}            main logo (aspect ratio ${r}:1)\r\n${L.dark?`logo-dark.${logoExt(L.dark)}       logo for dark mode\r\n`:''}logo_h32.png / _h64.png   raster logo 32px / 64px tall (64 = 2x for high-DPI)\r\n`+
+    `icon_<size>.png        square app icon ${ICO_SIZES.join(', ')} px${L.mark?'':' (made from the main logo: upload a square "App icon" in Theme Studio for a better result)'}\r\nicon_180.png           apple-touch-icon / PWA (opaque background)\r\napp.ico                Windows icon with all sizes (window, taskbar, favicon)\r\n\r\nFiles: ${list.join(', ')}\r\n`)});
+  download(`logo-${(S.meta.name||'theme').replace(/[^\w\-]+/g,'-').toLowerCase()}.zip`, makeZip(files));
+  toast(`Logo files downloaded: ${files.length-1} files`);
+}
+function logoMD(fence, code, N){
+  if(!hasLogo()) return '';
+  const L=S.logo, d=logoDir(), P=PLATFORMS[S.platform], k=platKey(S.platform), r=L.ratio||1, w32=Math.round(32*r);
+  const main=`${d}/logo.${logoExt(L.light)}`, dark=L.dark?`${d}/logo-dark.${logoExt(L.dark)}`:'';
+  let o='### Logo\n\n';
+  o+=`Download from Theme Studio (**⬇ Logo files**) and unzip into \`${d}/\`.\n\n| File | Use |\n|---|---|\n`;
+  o+=`| \`${main}\` | Header / sidebar / login screen on light backgrounds |\n`;
+  if(dark) o+=`| \`${dark}\` | The same places in dark mode |\n`;
+  o+=`| \`${d}/logo_h32.png\`, \`logo_h64.png\`${dark?`, \`logo-dark_h32.png\`, \`logo-dark_h64.png\``:''} | Raster logo 32px / 64px tall (64 = 2× for high-DPI) |\n`;
+  o+=`| \`${d}/app.ico\`, \`icon_{16…256}.png\` | Window / taskbar icon, favicon${L.mark?' (square app icon)':''} |\n\n`;
+  o+=`- Use the files as they are: never redraw, recolor, crop, add effects, or replace the logo with text. Keep the aspect ratio **${r}:1** (at 32px tall it is ${w32}px wide).\n`;
+  o+=`- Size: **24–32px tall** in headers and sidebars, **48–64px** on login / splash / about screens. Keep clear space of at least ${code(N.space(2))} around it.\n`;
+  o+=`- Place it on Background or Surface only, never on Primary or on photos.${dark?' Switch to the dark file together with the color tokens.':S.darkMode?' There is no dark version: in dark mode put the logo on a small Surface-colored (light) plate, or ask for a dark version.':''}\n`;
+  o+=`- Accessible name / alt text: "${S.meta.name}".\n\n`;
+  const ui=n=>n.replace(/\.svg$/,'_h64.png');
+  if(P.kind==='web') o+=fence('html',`<!-- header -->\n<img src="/brand/logo.${logoExt(L.light)}" alt="${S.meta.name}" height="28">${dark?`\n<!-- dark mode: swap the src when data-theme="dark" -->\n<img src="/brand/logo-dark.${logoExt(L.dark)}" alt="${S.meta.name}" height="28">`:''}\n\n<!-- <head> -->\n<link rel="icon" href="/brand/app.ico" sizes="any">\n<link rel="apple-touch-icon" href="/brand/icon_180.png">`);
+  else if(k==='tk' && S.platform==='ctk') o+=fence('python',`from PIL import Image\nimport customtkinter as ctk\nlogo = ctk.CTkImage(light_image=Image.open("${d}/logo_h64.png"),\n                    dark_image=Image.open("${dark?d+'/logo-dark_h64.png':d+'/logo_h64.png'}"), size=(${w32}, 32))\nctk.CTkLabel(sidebar, image=logo, text="").pack()\nroot.iconbitmap(default="${d}/app.ico")   # window + taskbar icon`);
+  else if(k==='tk') o+=fence('python',`logo = tk.PhotoImage(file="${d}/logo_h32.png")   # Tk 8.6 reads PNG; keep a reference\ntk.Label(sidebar, image=logo, bg=${N.color('surface')}).pack()${dark?`\n# dark mode: PhotoImage(file="${d}/logo-dark_h32.png")`:''}\nroot.iconbitmap(default="${d}/app.ico")   # window + taskbar icon`);
+  else if(k==='wpf') o+=fence('xml',`<Image Source="/${ui(main)}" Height="32" RenderOptions.BitmapScalingMode="HighQuality"/>\n<!-- Window: Icon="/${d}/app.ico"  ·  set the files' Build Action to Resource -->`);
+  else if(k==='winforms') o+=fence('csharp',`logoBox.Image = Image.FromFile(@"${d}\\logo_h64.png"); logoBox.SizeMode = PictureBoxSizeMode.Zoom; logoBox.Height = 32;\nthis.Icon = new Icon(@"${d}\\app.ico");`);
+  else if(k==='qt') o+=fence('python',`logo = QLabel(); logo.setPixmap(QPixmap("${d}/logo_h64.png").scaledToHeight(32, Qt.SmoothTransformation))\napp.setWindowIcon(QIcon("${d}/app.ico"))`);
+  else if(k==='flutter') o+=fence('dart',`// pubspec.yaml: assets: - ${d}/   (SVG needs flutter_svg)\nImage.asset('${d}/logo_h64.png', height: 32)\n// App icon: flutter_launcher_icons with image_path: "${d}/icon_256.png"`);
+  return o+'\n';
+}
+/* Events: click / keyboard / drag & drop on the zones, Ctrl+V anywhere on the page */
+const logoInput = Object.assign(document.createElement('input'),{type:'file',accept:'image/*,.svg',hidden:true});
+document.body.appendChild(logoInput);
+logoInput.addEventListener('change',()=>{ const f=logoInput.files[0]; logoInput.value=''; if(f) setLogo(f,logoInput.dataset.slot||'light').catch(logoFail); });
+const pickLogo = slot => { logoInput.dataset.slot=slot; logoInput.click(); };
+document.addEventListener('click', e=>{
+  const rm=e.target.closest('[data-logo-remove]'); if(rm){ e.stopPropagation(); S.logo[rm.dataset.logoRemove]=''; if(rm.dataset.logoRemove==='light'){ S.logo.ratio=1; S.logo.name=''; } renderForm(); update(); toast('Logo removed'); return; }
+  const a=e.target.closest('[data-logo-act]'); if(a){ if(a.dataset.logoAct==='color') logoBrandColor().catch(logoFail); else exportLogoPack(); return; }
+  const z=e.target.closest('[data-logo-slot]'); if(z){ z.focus(); pickLogo(z.dataset.logoSlot); }
+}, true);
+document.addEventListener('keydown', e=>{ const z=e.target.closest && e.target.closest('[data-logo-slot]'); if(z && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); pickLogo(z.dataset.logoSlot); } });
+['dragenter','dragover'].forEach(t=>document.addEventListener(t, e=>{ const z=e.target.closest && e.target.closest('[data-logo-slot]'); if(!z) return; e.preventDefault(); z.classList.add('drag'); }));
+document.addEventListener('dragleave', e=>{ const z=e.target.closest && e.target.closest('[data-logo-slot]'); if(z && !z.contains(e.relatedTarget)) z.classList.remove('drag'); });
+document.addEventListener('drop', e=>{ const z=e.target.closest && e.target.closest('[data-logo-slot]'); if(!z) return; e.preventDefault(); z.classList.remove('drag');
+  const f=[...(e.dataTransfer.files||[])][0]; if(f) return setLogo(f,z.dataset.logoSlot).catch(logoFail);
+  const html=e.dataTransfer.getData('text/html')||'', m=html.match(/<img[^>]+src="(data:image\/[^"]+)"/i); if(m) return fetch(m[1]).then(r=>r.blob()).then(b=>setLogo(b,z.dataset.logoSlot,'dropped')).catch(logoFail);
+  toast('Drop an image file (images dragged from other websites cannot be read: save it first, or copy it and press Ctrl+V)'); });
+document.addEventListener('paste', e=>{
+  const t=e.target, typing=t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
+  const cd=e.clipboardData; if(!cd) return;
+  const file=[...cd.items].filter(i=>i.kind==='file' && /^image\//.test(i.type)).map(i=>i.getAsFile())[0];
+  const txt=(cd.getData('text/plain')||'').trim(), svg=/^(<\?xml[^>]*>\s*)?<svg[\s>]/i.test(txt);
+  if(!file && !svg) return;
+  if(typing && !file) return;               // normal text paste into a field
+  if(UI.view==='components' && !e.target.closest('[data-logo-slot]') && !file) return;
+  e.preventDefault();
+  const slot=logoSlotFor(t);
+  (file ? setLogo(file,slot,'pasted image') : setLogo(txt,slot,'pasted SVG')).catch(logoFail);
+});
+
 const ICON_PLATFORM = {
   wpf:{lucide:'PackIconLucide',material:'PackIconMaterial (Material Design Icons)',fontawesome:'PackIconFontAwesome',bootstrap:'PackIconBootstrapIcons',phosphor:'PackIconPhosphorIcons'},
   qt:{fontawesome:['fa6s','fa6s.house'],material:['mdi6 (Material Design Icons)','mdi6.home'],phosphor:['ph','ph.house']},
@@ -2016,6 +2203,7 @@ function generateMD(){
   let ino=9;
   if(hasComp) md+=`${ino++}. **Components:** prefer the components selected in Section 11. When the user mentions a component (e.g. \`@tabs\`, "ใส่ Breadcrumbs", "Kebab ⋮"), find it in the Section 11 index by ID, name or alias and follow its spec. If the user explicitly asks for a component that is not selected, build it anyway (no need to ask) and mention that it can be added to the selection in Theme Studio.\n`;
   if(P.kind==='desktop') md+=`${ino++}. **Sizes are tuned for desktop windows.** Use the type scale and control heights exactly as listed; they are already smaller than the web scale. Do not shrink or enlarge them per screen.\n`;
+  if(hasLogo()) md+=`${ino++}. **Logo:** use the logo files in \`${logoDir()}/\` exactly as described in Section 6 → Logo. Never redraw, recolor or replace the logo with text.\n`;
   if(S.platform==='other') md+=`${ino++}. **Platform mapping:** map these tokens 1:1 to the platform's theme / resource system and keep the token names recognisable.\n`;
   md+='\n';
   if(caps && P.kind!=='web'){
@@ -2101,6 +2289,7 @@ function generateMD(){
     if(pk) md+=`\n*Icon pack file:* \`assets/icons/png/{light|dark}/${'{file}'}_${S.icons.size}.png\`. *Windows glyph:* fallback only, font "Segoe Fluent Icons" (Win 11) / "Segoe MDL2 Assets" (Win 10).\n`;
     md+='\n';
   }
+  md+=logoMD(fence, code, N);
 
   // 7 Motion
   md+=S2('Motion');
@@ -2152,7 +2341,7 @@ function generateMD(){
   if(F2.json) md+=sub3('Design tokens (JSON)')+`Platform-neutral copy of all values, for code generation or other tools.\n\n`+fence('json',genTokens());
 
   if(S.export.embedConfig){
-    md+=`---\n\n<details><summary>Theme Studio source config (to edit this theme, open Theme Studio → Import → choose this .md file)</summary>\n\n<!-- theme-studio:config -->\n`+fence('json',JSON.stringify(S,null,2))+`</details>\n`;
+    md+=`---\n\n<details><summary>Theme Studio source config (to edit this theme, open Theme Studio → Import → choose this .md file)</summary>\n\n<!-- theme-studio:config -->\n`+fence('json',JSON.stringify(S,(k,v)=>typeof v==='string'&&v.startsWith('data:image/')?'':v,2))+`</details>\n`;
   }
   return md.replace(/\n{3,}/g,'\n\n');
 }
@@ -2695,7 +2884,9 @@ $('#fileIn').onchange = async e=>{
       if(i<0 || UI.importKind==='components'){ UI.importKind=null; importComponentMd(txt, f.name); save(); renderForm(); if(UI.view==='components') renderComponents(); else setView('components'); return; }
       const a=txt.indexOf('```json',i), b=txt.indexOf('\n```',a+7); obj=JSON.parse(txt.slice(a+7,b));
     } else obj=JSON.parse(txt);
-    S=migrate(deepMerge(clone(BASE),obj)); LIB_CACHE.key=null; refreshAll(); if(UI.view==='components') renderComponents(); toast('Imported '+f.name);
+    const keepLogo = /\.md$/i.test(f.name) && obj.logo && !obj.logo.light && S.logo.light ? clone(S.logo) : null;  // .md never contains the image
+    S=migrate(deepMerge(clone(BASE),obj)); if(keepLogo && confirm('This DESIGN.md does not contain the logo image. Keep the logo that is loaded now?')) S.logo=keepLogo;
+    LIB_CACHE.key=null; refreshAll(); if(UI.view==='components') renderComponents(); toast('Imported '+f.name);
   }catch(err){ UI.importKind=null; alert('Import failed: '+err.message); }
 };
 
